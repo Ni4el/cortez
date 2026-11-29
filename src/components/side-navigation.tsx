@@ -4,10 +4,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLocale } from "@/components/locale-provider";
+import { sectionVisibility } from "@/lib/site-sections";
 
 const links = [
-  ["/#start", "start"], ["/#galeria", "gallery"], ["/#dziela", "works"], ["/#wystawy", "exhibitions"],
-  ["/#o-autorze", "about"], ["/#certyfikacja", "certification"], ["/#zamow", "order"], ["/#kontakt", "contact"],
+  ["/#start", "start"],
+  ...(sectionVisibility.gallery ? [["/#galeria", "gallery"] as const] : []),
+  ["/#dziela", "works"], ["/#wystawy", "exhibitions"],
+  ["/#o-autorze", "about"],
+  ...(sectionVisibility.certification ? [["/#certyfikacja", "certification"] as const] : []),
+  ...(sectionVisibility.order ? [["/#zamow", "order"] as const] : []),
+  ["/#kontakt", "contact"],
 ] as const;
 
 export function SideNavigation() {
@@ -30,7 +36,7 @@ export function SideNavigation() {
       <aside className={`side-nav-panel${open ? " is-open" : ""}`} aria-label={t("mainMenu")} aria-hidden={!open}>
         <div className="side-nav-heading">
           <Link className="side-nav-wordmark" href="/" aria-label={t("home")} onClick={() => setOpen(false)}>
-            <Image src="/media/cortez_podpis.png" alt="" width={1254} height={1254} />
+            <Image src="/media/cortez_podpis-256.webp" alt="" width={64} height={64} unoptimized />
           </Link>
           <button type="button" aria-label={t("closeNav")} onClick={() => setOpen(false)}>×</button>
         </div>

@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { getPublicRoom, getPublicRoomById } from "@/lib/catalog";
 import { getPublicArtworks } from "@/lib/catalog.server";
 import { getRequestPreferences } from "@/lib/i18n.server";
+import { sectionVisibility } from "@/lib/site-sections";
 
 type RoomPageProps = { params: Promise<{ roomId: string }> };
 
 export default async function RoomPage({ params }: RoomPageProps) {
+  if (!sectionVisibility.gallery) notFound();
   const room = getPublicRoom((await params).roomId);
   if (!room) notFound();
   const artworks = await getPublicArtworks();

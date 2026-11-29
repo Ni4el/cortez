@@ -7,6 +7,8 @@ import { LocaleProvider } from "@/components/locale-provider";
 import { getRequestPreferences } from "@/lib/i18n.server";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
   const { messages } = await getRequestPreferences();
   return {

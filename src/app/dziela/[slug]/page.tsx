@@ -45,7 +45,7 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
           {directSaleAvailable ? (
             <p className="action-note">{m.directSaleNote}</p>
           ) : artwork.saleMode === "inquiry" ? (
-            <Link className="button" href={`/kontakt?dzielo=${encodeURIComponent(artwork.slug)}`}>{m.inquireArtwork}</Link>
+            <Link className="button" href="/#kontakt">{m.inquireArtwork}</Link>
           ) : null}
         </div>
       </div>

@@ -1,12 +1,15 @@
 import Link from "next/link";
 import Image from "next/image";
+import { notFound } from "next/navigation";
 import { getRoomSelectorRooms } from "@/lib/catalog";
+import { sectionVisibility } from "@/lib/site-sections";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 
 export const generateMetadata = () => getLocalizedMetadata("gallery");
 
 export default async function GalleryPage() {
+  if (!sectionVisibility.gallery) notFound();
   const rooms = getRoomSelectorRooms();
   const { messages: m } = await getRequestPreferences();
 

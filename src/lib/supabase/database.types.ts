@@ -57,6 +57,42 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["artwork_prices"]["Row"]>;
         Relationships: [];
       };
+      artwork_external_sources: {
+        Row: { id: string; artwork_id: string; source: string; external_product_id: string | null; external_url: string | null; last_seen_at: string | null; last_synced_at: string | null; sync_enabled: boolean; created_at: string; updated_at: string };
+        Insert: { id?: string; artwork_id: string; source: string; external_product_id?: string | null; external_url?: string | null; sync_enabled?: boolean };
+        Update: Partial<Database["public"]["Tables"]["artwork_external_sources"]["Insert"]>;
+        Relationships: [];
+      };
+      artwork_external_source_state: {
+        Row: { id: string; external_source_id: string; external_status: string | null; external_price: number | null; external_currency: string | null; external_quantity: number | null; last_observed_at: string | null; updated_at: string; raw_data: unknown };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      ahg36_sync_runs: {
+        Row: { id: string; started_at: string; finished_at: string | null; status: string; found_count: number; updated_count: number; sold_count: number; missing_count: number; price_changes: number; quantity_changes: number; error_message: string | null; report_data: unknown };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      ahg36_ignored_products: {
+        Row: { id: string; source: string; external_product_id: string; external_url: string | null; product_title: string | null; reason: string; created_at: string };
+        Insert: { id?: string; source?: string; external_product_id: string; external_url?: string | null; product_title?: string | null; reason: string; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["ahg36_ignored_products"]["Insert"]>;
+        Relationships: [];
+      };
+      ahg36_sync_settings: {
+        Row: { id: boolean; automation_enabled: boolean; run_at: string; timezone: string; updated_at: string };
+        Insert: { id?: boolean; automation_enabled?: boolean; run_at?: string; timezone?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["ahg36_sync_settings"]["Insert"]>;
+        Relationships: [];
+      };
+      artwork_availability_history: {
+        Row: { id: string; artwork_id: string; sync_run_id: string; change_type: string; old_value: unknown; new_value: unknown; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       artwork_translations: {
         Row: { artwork_id: string; language_code: string; title: string | null; description: string | null };
         Insert: { artwork_id: string; language_code: string; title?: string | null; description?: string | null };

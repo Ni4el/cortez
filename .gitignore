@@ -6,3 +6,6 @@ out/
 *.tsbuildinfo
 
 .next-start.log
+/dist/
+.vinext/
+.cloudflare/

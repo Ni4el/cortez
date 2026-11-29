@@ -2,8 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArtworkCard } from "@/components/artwork-card";
+import { ContactForm } from "@/components/contact-form";
 import { getPublicArtworks } from "@/lib/catalog.server";
 import { sortArtworksBySizeDescending } from "@/lib/catalog";
+import { sectionVisibility } from "@/lib/site-sections";
 import { PageNavigator } from "@/components/page-navigator";
 import { LandingLink } from "@/components/landing-link";
 import { getRequestPreferences } from "@/lib/i18n.server";
@@ -13,17 +15,17 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const artworks = await getPublicArtworks();
   const { messages: m } = await getRequestPreferences();
-  const mainArtwork = artworks.find((artwork) => artwork.isMain && artwork.thumbnail);
+  const heroImage = "/media/hero.webp";
   const featuredArtworks = sortArtworksBySizeDescending(artworks).slice(0, 4);
 
   return (
     <div className="landing-page">
       <PageNavigator />
       <section
-        className={`hero landing-section${mainArtwork ? " has-main-artwork" : ""}`}
+        className="hero landing-section has-main-artwork"
         id="start"
         aria-labelledby="home-title"
-        style={mainArtwork?.thumbnail ? { "--hero-image": `url("${mainArtwork.thumbnail.src}")` } as CSSProperties : undefined}
+        style={{ "--hero-image": `url("${heroImage}")` } as CSSProperties}
       >
         <div className="hero-content">
           <p className="eyebrow">Portfolio</p>
@@ -32,16 +34,16 @@ export default async function HomePage() {
           </h1>
           <p className="lede">{m.heroLead}</p>
           <div className="button-row">
-            <Link className="button" href="#galeria">{m.visitGallery}</Link>
-            <Link className="button button-secondary" href="#dziela">{m.seeWorks}</Link>
+            <Link className="button" href="#dziela">{m.seeWorks}</Link>
+            <Link className="button button-secondary" href="#wystawy">{m.exploreExhibitions}</Link>
           </div>
         </div>
       </section>
 
-      <section className="landing-section landing-panel" id="galeria">
+      {sectionVisibility.gallery && <section className="landing-section landing-panel" id="galeria">
         <div><p className="eyebrow">{m.discoverSpace}</p><h2>{m.gallery}</h2><p>{m.galleryLead}</p></div>
         <LandingLink className="button" href="/galeria">{m.chooseRoom} <span aria-hidden="true">→</span></LandingLink>
-      </section>
+      </section>}
 
       <section className="landing-section" id="dziela">
         <div className="landing-section-heading"><div><p className="eyebrow">{m.collection}</p><h2>{m.works}</h2></div></div>
@@ -80,17 +82,36 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="landing-section landing-panel" id="certyfikacja">
+      {sectionVisibility.certification && <section className="landing-section landing-panel" id="certyfikacja">
         <div><p className="eyebrow">{m.authenticity}</p><h2>{m.certification}</h2><p>{m.certificationLead}</p></div>
         <LandingLink className="button" href="/certyfikacja">{m.certificationInfo} <span aria-hidden="true">→</span></LandingLink>
-      </section>
+      </section>}
 
-      <section className="landing-section landing-order" id="zamow">
+      {sectionVisibility.order && <section className="landing-section landing-order" id="zamow">
         <p className="eyebrow">{m.individualProjects}</p><h2>{m.order}</h2><p>{m.orderLead}</p><LandingLink className="button" href="/zamow">{m.orderInfo}</LandingLink>
-      </section>
+      </section>}
 
       <section className="landing-section landing-contact" id="kontakt">
-        <div><p className="eyebrow">{m.contact}</p><h2>{m.contactHeading}</h2><p>{m.contactLead}</p></div><LandingLink className="button button-secondary" href="/kontakt">{m.goToContact}</LandingLink>
+        <div className="landing-contact-info">
+          <p className="eyebrow">{m.contact}</p>
+          <h2>{m.contactHeading}</h2>
+          <p>{m.contactLead}</p>
+          <div className="landing-contact-direct">
+            <p className="landing-contact-label">{m.directContact}</p>
+            <a href="tel:+48512075378">+48 512 075 378</a>
+            <a href="mailto:cortezmalarz@interia.pl">cortezmalarz@interia.pl</a>
+          </div>
+        </div>
+        <ContactForm
+          email="cortezmalarz@interia.pl"
+          labels={{
+            sender: m.contactSender,
+            subject: m.contactSubject,
+            message: m.contactMessage,
+            send: m.sendMessage,
+            opening: m.openingMail,
+          }}
+        />
       </section>
     </div>
   );

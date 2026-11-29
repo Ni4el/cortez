@@ -4,9 +4,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownUp, SlidersHorizontal } from "lucide-react";
 import { ArtworkCard } from "@/components/artwork-card";
 import { useLocale } from "@/components/locale-provider";
-import { availabilityLabels, getArtworkOrientation, getArtworkSizeCategory, sortArtworks, type Artwork, type ArtworkSort } from "@/lib/catalog";
+import { artworkHasAllTags, availabilityLabels, getArtworkOrientation, getArtworkSizeCategory, sortArtworks, type Artwork, type ArtworkSort } from "@/lib/catalog";
 
-const emptyFilters = { availability: "", year: "", method: "", priceMax: "", frame: "", size: "", sizeCategory: "", orientation: "" };
+const emptyFilters = { availability: "", year: "", method: "", priceMax: "", frame: "", size: "", sizeCategory: "", orientation: "", tags: [] as string[] };
+const textFilterKeys = ["availability", "year", "method", "priceMax", "frame", "size", "sizeCategory", "orientation"] as const;
 const sortOptions: { value: ArtworkSort; label: string }[] = [
   { value: "default", label: "sortDefault" },
   { value: "year-desc", label: "sortYearDesc" },
@@ -52,9 +53,10 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
         if (sortOptions.some((option) => option.value === saved.sort)) setSort(saved.sort);
         if (saved.filters && typeof saved.filters === "object") {
           const restored = { ...emptyFilters };
-          for (const key of Object.keys(restored) as (keyof typeof restored)[]) {
+          for (const key of textFilterKeys) {
             if (typeof saved.filters[key] === "string") restored[key] = saved.filters[key];
           }
+          if (Array.isArray(saved.filters.tags)) restored.tags = saved.filters.tags.filter((tag: unknown): tag is string => typeof tag === "string");
           setFilters(restored);
         }
       }
@@ -109,6 +111,7 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
       if (filters.size && artwork.size !== filters.size) return false;
       if (filters.sizeCategory && getArtworkSizeCategory(artwork.size) !== filters.sizeCategory) return false;
       if (filters.orientation && getArtworkOrientation(artwork.size) !== filters.orientation) return false;
+      if (!artworkHasAllTags(artwork, filters.tags)) return false;
       return true;
     });
     return sortArtworks(matching, sort);
@@ -117,7 +120,8 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
   const years = uniqueValues(initialArtworks.map((artwork) => artwork.year)).reverse();
   const methods = uniqueValues(initialArtworks.map((artwork) => artwork.method));
   const sizes = uniqueValues(initialArtworks.map((artwork) => artwork.size));
-  const activeFilterCount = Object.values(filters).filter(Boolean).length;
+  const tags = Array.from(new Map(initialArtworks.flatMap((artwork) => artwork.tags.map((tag) => [tag.id, tag]))).values()).sort((first, second) => first.name.localeCompare(second.name, "pl", { numeric: true }));
+  const activeFilterCount = textFilterKeys.filter((key) => Boolean(filters[key])).length + filters.tags.length;
 
   return (
     <>
@@ -178,6 +182,7 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
                   <option value="">{t("all")}</option>{sizes.map((size) => <option key={size} value={size}>{size}</option>)}
                 </select>
               </label>
+              {tags.length > 0 && <fieldset className="admin-tag-picker filter-tags"><legend>Tagi</legend>{tags.map((tag) => <label key={tag.id}><input type="checkbox" checked={filters.tags.includes(tag.id)} onChange={(event) => setFilters({ ...filters, tags: event.target.checked ? [...filters.tags, tag.id] : filters.tags.filter((id) => id !== tag.id) })} /> {tag.name}</label>)}</fieldset>}
             </div>
             <div className="filter-actions">
               <button type="button" className="button button-secondary" onClick={() => setFilters(emptyFilters)}>{t("clearFilters")}</button>

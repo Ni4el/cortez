@@ -2,10 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/components/locale-provider";
+import { sectionVisibility } from "@/lib/site-sections";
 
 const sections = [
-  ["start", "start"], ["galeria", "gallery"], ["dziela", "works"], ["wystawy", "exhibitions"],
-  ["o-autorze", "about"], ["certyfikacja", "certification"], ["zamow", "order"], ["kontakt", "contact"],
+  ["start", "start"],
+  ...(sectionVisibility.gallery ? [["galeria", "gallery"] as const] : []),
+  ["dziela", "works"], ["wystawy", "exhibitions"],
+  ["o-autorze", "about"],
+  ...(sectionVisibility.certification ? [["certyfikacja", "certification"] as const] : []),
+  ...(sectionVisibility.order ? [["zamow", "order"] as const] : []),
+  ["kontakt", "contact"],
 ] as const;
 
 export function PageNavigator() {

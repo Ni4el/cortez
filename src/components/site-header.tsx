@@ -27,7 +27,7 @@ export function SiteHeader() {
     <header className={`site-header${visible ? " is-visible" : " is-hidden"}`}>
       <SideNavigation />
       <Link className="wordmark" href="/" aria-label={t("home")}>
-        <Image src="/media/cortez_podpis.png" alt="" width={1254} height={1254} priority />
+        <Image src="/media/cortez_podpis-256.webp" alt="" width={64} height={64} unoptimized />
       </Link>
       <div className="header-tools"><ThemeToggle /><LanguageToggle /></div>
     </header>

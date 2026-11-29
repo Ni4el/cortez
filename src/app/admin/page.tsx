@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { AdminCurrencySettings, AdminTranslations } from "@/components/admin-localization";
+import { AdminAhg36 } from "@/components/admin-ahg36";
 import { sortCurrencies } from "@/lib/locale-values";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -14,7 +15,7 @@ type Room = Row & { id: string; slug: string; label: string | null; parent_room_
 type Exhibition = Row & { id: string; slug: string; title: string };
 type Media = Row & { id: string; artwork_id: string | null; room_id: string | null; exhibition_id: string | null; storage_bucket: string; storage_path: string; role: string };
 type Author = Row & { id: string; slug: string; name: string };
-type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "currencies";
+type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "currencies" | "ahg36";
 
 const sections: { id: Section; label: string }[] = [
   { id: "photos", label: "Zdjęcia" },
@@ -23,11 +24,12 @@ const sections: { id: Section; label: string }[] = [
   { id: "gallery", label: "Galeria" },
   { id: "exhibitions", label: "Wystawy" },
   { id: "currencies", label: "Języki i waluty" },
+  { id: "ahg36", label: "Synchronizacja AHG36" },
 ];
 
 const emptyArtwork = {
   slug: "", title: "", description: "", year: "", sale_mode: "inquiry", availability: "available",
-  method: "Olej na płótnie", size: "", place: "", author: "", publication_status: "published", frame: "", colors: "", is_main: "false", order: "0",
+  method: "Olej na płótnie", size: "", place: "", author: "", publication_status: "published", frame: "", is_main: "false", order: "0",
 };
 const emptyRoom = { slug: "", label: "", parent_room_id: "", is_primary: false, is_published: false, sort_order: "0" };
 const emptyExhibition = { slug: "", title: "", venue: "", start_date: "", end_date: "", description: "", is_published: false, sort_order: "0" };
@@ -72,8 +74,10 @@ export default function AdminPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [editingArtwork, setEditingArtwork] = useState<Artwork | null>(null);
+  const [isCreatingArtwork, setIsCreatingArtwork] = useState(false);
   const [artworkForm, setArtworkForm] = useState<Record<string, string>>(emptyArtwork);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [newArtworkTagName, setNewArtworkTagName] = useState("");
   const [artworkFiles, setArtworkFiles] = useState<File[]>([]);
   const [fileResetKey, setFileResetKey] = useState(0);
   const [tagName, setTagName] = useState("");
@@ -175,23 +179,42 @@ export default function AdminPage() {
 
   function resetArtworkForm() {
     setEditingArtwork(null);
+    setIsCreatingArtwork(false);
     setArtworkForm(emptyArtwork);
     setPriceForm({});
     setSelectedTags([]);
+    setNewArtworkTagName("");
     setArtworkFiles([]);
     setFileResetKey((prev) => prev + 1);
   }
 
-  function editArtwork(artwork: Artwork) {
+  const editArtwork = useCallback(function editArtwork(artwork: Artwork) {
     setEditingArtwork(artwork);
+    setIsCreatingArtwork(false);
     const next = { ...emptyArtwork };
     Object.keys(emptyArtwork).forEach((key) => { next[key as keyof typeof emptyArtwork] = String(artwork[key] ?? "") as never; });
     setArtworkForm(next);
     setPriceForm(Object.fromEntries(artworkPrices.filter((price) => price.artwork_id === artwork.id).map((price) => [price.currency_code, String(price.amount)])));
     setSelectedTags(artworkTags.filter((link) => link.artwork_id === artwork.id).map((link) => link.tag_id));
+    setNewArtworkTagName("");
     setArtworkFiles([]);
     setFileResetKey((prev) => prev + 1);
-  }
+  }, [artworkPrices, artworkTags]);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("artwork");
+    const artwork = artworks.find((item) => item.id === id);
+    if (!id || !artwork) return;
+    const timer = window.setTimeout(() => {
+      setSection("photos");
+      editArtwork(artwork);
+      url.searchParams.delete("artwork");
+      window.history.replaceState(null, "", url.toString());
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [artworks, signedIn, editArtwork]);
 
   async function saveArtwork(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); clearMessages(); setBusy(true);
@@ -220,7 +243,6 @@ export default function AdminPage() {
         size: artworkForm.size || null,
         place: artworkForm.place || null,
         frame: artworkForm.frame || null,
-        colors: artworkForm.colors.trim() || null,
         order: Number(artworkForm.order || 0),
         is_main: artworkForm.is_main === "true",
       };
@@ -342,6 +364,37 @@ export default function AdminPage() {
       : await supabase.from("tags").insert({ name: cleanName });
     if (result.error) setError(result.error.message);
     else { setTagName(""); setEditingTag(null); setNotice("Tag zapisano."); await verifyAndLoad(); }
+    setBusy(false);
+  }
+
+  async function addArtworkTag() {
+    clearMessages();
+    if (!supabase) return;
+    const name = newArtworkTagName.trim();
+    if (!name) {
+      setError("Podaj nazwę nowego tagu.");
+      return;
+    }
+
+    const existingTag = tags.find((tag) => tag.name.localeCompare(name, undefined, { sensitivity: "accent" }) === 0);
+    if (existingTag) {
+      setSelectedTags((current) => current.includes(existingTag.id) ? current : [...current, existingTag.id]);
+      setNewArtworkTagName("");
+      setNotice("Ten tag już istnieje — został zaznaczony.");
+      return;
+    }
+
+    setBusy(true);
+    const { data, error: insertError } = await supabase.from("tags").insert({ name }).select("id, name").single();
+    if (insertError) {
+      setError(insertError.message);
+    } else {
+      const newTag = data as Pick<Tag, "id" | "name">;
+      setTags((current) => [...current, newTag as Tag].sort((first, second) => first.name.localeCompare(second.name, "pl")));
+      setSelectedTags((current) => [...current, newTag.id]);
+      setNewArtworkTagName("");
+      setNotice("Nowy tag dodano i zaznaczono.");
+    }
     setBusy(false);
   }
 
@@ -484,6 +537,44 @@ export default function AdminPage() {
     else { try { await deleteFiles(assets); setNotice("Wystawę i jej pliki usunięto."); } catch (cause) { setError(messageFrom(cause as { message?: string }, "Wystawę usunięto, ale nie wszystkie pliki.")); } await verifyAndLoad(); }
   }
 
+  function beginArtworkCreation() {
+    resetArtworkForm();
+    setIsCreatingArtwork(true);
+  }
+
+  function renderArtworkEditor() {
+    return <>
+      <form className="admin-form admin-editor admin-artwork-editor" onSubmit={saveArtwork} autoComplete="off"><h2>{editingArtwork ? "Edycja dzieła" : "Nowe dzieło"}</h2><ImageField id="artwork-image" key={`artwork-image-${editingArtwork?.id ?? "new"}-${fileResetKey}`} multiple onChange={setArtworkFiles} />
+        {artworkFiles.length > 0 && (
+          <div className="admin-pending-files">
+            <span className="admin-pending-files-title">Wybrane pliki do wgrania ({artworkFiles.length}):</span>
+            <ul>
+              {artworkFiles.map((file, idx) => (
+                <li key={`${file.name}-${idx}`}>
+                  {file.name} ({Math.round(file.size / 1024)} KB)
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="admin-button" onClick={() => { setArtworkFiles([]); setFileResetKey((prev) => prev + 1); }}>Wyczyść wybrane pliki</button>
+          </div>
+        )}
+        {editingArtwork && <div className="admin-image-list"><h3>Zdjęcia zapisane przy dziele</h3>{media.filter((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")).sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)).map((asset) => { const src = supabase?.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path).data.publicUrl; return <article className="admin-image-row" key={asset.id}>{src && <Image src={src} alt={String(asset.alt_text ?? "")} width={88} height={88} unoptimized />}<span>{asset.role === "thumbnail" ? "Główne" : "Dodatkowe"}</span><button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => void removeArtworkImage(editingArtwork!, asset)}>Usuń zdjęcie</button></article>; })}{!media.some((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")) && <p>To dzieło nie ma jeszcze zapisanych zdjęć.</p>}</div>}
+        <label className="admin-field">Tytuł<input value={artworkForm.title} onChange={(event) => setArtworkForm({ ...artworkForm, title: event.target.value })} /></label>
+        <label className="admin-field">Slug<input value={artworkForm.slug} onChange={(event) => setArtworkForm({ ...artworkForm, slug: event.target.value })} placeholder="tworzy-się-z-tytułu" /></label>
+        <label className="admin-field">Opis<textarea rows={4} value={artworkForm.description} onChange={(event) => setArtworkForm({ ...artworkForm, description: event.target.value })} /></label>
+        <p className="admin-help">Aby dodać tłumaczenia, zapisz dzieło i wybierz „Edytuj”. Formularz tłumaczeń znajduje się pod edytorem.</p>
+        <div className="admin-field-grid">{[["year","Rok"],["size","Rozmiar"],["place","Miejsce"],["frame","Rama"],["order","Kolejność"]].map(([key,label]) => <label className="admin-field" key={key}>{label}<input type={key === "order" ? "number" : "text"} value={artworkForm[key]} onChange={(event) => setArtworkForm({ ...artworkForm, [key]: event.target.value })} /></label>)}</div>
+        <div className="admin-field-grid">{currencies.map((currency) => <label className="admin-field" key={currency.code}>Cena {currency.code}<input type="number" min="0" step="0.01" value={priceForm[currency.code] ?? ""} onChange={(event) => setPriceForm({ ...priceForm, [currency.code]: event.target.value })} /></label>)}</div>
+        <p className="admin-help">W polu Rama wpisz opis ramy lub „bez ramy”, jeśli dzieło jej nie ma. Puste pole oznacza brak informacji.</p>
+        {[ ["availability","Dostępność",["available","reserved","sold","gifted","not_for_sale"]], ["publication_status","Publikacja",["draft","published","hidden"]], ["sale_mode","Tryb sprzedaży",["direct","inquiry","none"]], ["method","Technika",["","Olej na płycie","Olej na płótnie","Ołówek na papierze"]], ["author","Autor",authors.map((a) => a.id)] ].map(([key,label,options]) => <label className="admin-field" key={String(key)}>{String(label)}<select value={artworkForm[String(key)] ?? ""} onChange={(event) => setArtworkForm({ ...artworkForm, [String(key)]: event.target.value })}><option value="">—</option>{(options as string[]).map((option) => { const author = authors.find((a) => a.id === option); return <option key={option} value={option}>{author ? author.name : option}</option>})}</select></label>)}
+        <label className="admin-check"><input type="checkbox" checked={artworkForm.is_main === "true"} onChange={(event) => setArtworkForm({ ...artworkForm, is_main: String(event.target.checked) })} /> Użyj jako tła strony głównej</label>
+        <fieldset className="admin-tag-picker"><legend>Tagi {selectedTags.length > 0 && <button type="button" className="admin-tag-clear" onClick={() => setSelectedTags([])}>(odznacz wszystkie)</button>}</legend>{tags.map((tag) => <label key={tag.id}><input type="checkbox" id={`tag-${tag.id}`} name={`tag-${tag.id}`} autoComplete="off" checked={selectedTags.includes(tag.id)} onChange={(event) => setSelectedTags(event.target.checked ? [...selectedTags, tag.id] : selectedTags.filter((id) => id !== tag.id))} /> {tag.name}</label>)}<div className="admin-new-tag"><label htmlFor="new-artwork-tag">Nowy tag</label><input id="new-artwork-tag" value={newArtworkTagName} onChange={(event) => setNewArtworkTagName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void addArtworkTag(); } }} placeholder="np. pejzaż" /><button type="button" className="admin-button" disabled={busy} onClick={() => void addArtworkTag()}>Dodaj i zaznacz</button></div></fieldset>
+        <div className="admin-form-actions"><button className="button" disabled={busy}>{busy ? "Zapisuję…" : "Zapisz dzieło"}</button><button type="button" className="admin-button" onClick={resetArtworkForm}>Anuluj</button></div>
+      </form>
+      {editingArtwork && <AdminTranslations key={`artwork-${editingArtwork.id}`} kind="artwork" id={editingArtwork.id} />}
+    </>;
+  }
+
   async function logout() { await supabase?.auth.signOut(); setSignedIn(false); }
 
   if (checking) return <section className="admin-panel"><p>Sprawdzam dostęp do panelu…</p></section>;
@@ -518,7 +609,7 @@ export default function AdminPage() {
         }
       });
 
-      return <div className="admin-columns"><div><div className="admin-section-title"><h2>Dzieła i zdjęcia</h2><button className="admin-button" type="button" onClick={resetArtworkForm}>+ Dodaj dzieło</button></div>
+      return <div className="admin-columns admin-artworks-columns"><div><div className="admin-section-title"><h2>Dzieła i zdjęcia</h2><button className="admin-button" type="button" onClick={beginArtworkCreation}>+ Dodaj dzieło</button></div>
         <div className="admin-sort-bar">
           <span>Sortuj po:</span>
           <select value={artworkSortField} onChange={(e) => setArtworkSortField(e.target.value as "order" | "title")} aria-label="Pole sortowania">
@@ -529,8 +620,17 @@ export default function AdminPage() {
             {artworkSortDirection === "asc" ? "ASC ↑" : "DESC ↓"}
           </button>
         </div>
-        <div className="admin-list">{sortedAdminArtworks.map((artwork) => { const image = media.find((asset) => asset.id === artwork.image_id) ?? media.find((asset) => asset.artwork_id === artwork.id && asset.role === "thumbnail"); const src = image ? supabase?.storage.from(image.storage_bucket).getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-row" key={artwork.id}>{src && <Image src={src} alt="" width={64} height={64} unoptimized />}<div><strong>{artwork.title || artwork.slug}</strong><small>Kolejność: {String(artwork.order ?? 0)} · {artwork.slug} · {String(artwork.publication_status || "draft")}</small></div><button className="admin-button" type="button" onClick={() => editArtwork(artwork)}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeArtwork(artwork)}>Usuń</button></article>; })}{!sortedAdminArtworks.length && <p>Brak dzieł w bazie.</p>}</div></div>
-      <form className="admin-form admin-editor" onSubmit={saveArtwork} autoComplete="off"><h2>{editingArtwork ? "Edycja dzieła" : "Nowe dzieło"}</h2><ImageField id="artwork-image" key={`artwork-image-${editingArtwork?.id ?? "new"}-${fileResetKey}`} multiple onChange={setArtworkFiles} />
+        {isCreatingArtwork && <div className="admin-artwork-expanded">{renderArtworkEditor()}</div>}
+        <div className="admin-list">{sortedAdminArtworks.map((artwork) => {
+          const image = media.find((asset) => asset.id === artwork.image_id) ?? media.find((asset) => asset.artwork_id === artwork.id && asset.role === "thumbnail");
+          const src = image ? supabase?.storage.from(image.storage_bucket).getPublicUrl(image.storage_path).data.publicUrl : null;
+          const isExpanded = editingArtwork?.id === artwork.id;
+          return <article className={`admin-artwork-record${isExpanded ? " is-expanded" : ""}`} key={artwork.id}>
+            <div className="admin-row">{src && <span className="admin-artwork-thumbnail"><Image src={src} alt="" width={64} height={64} unoptimized /><span className="admin-artwork-preview"><Image src={src} alt={`Powiększony podgląd: ${artwork.title || artwork.slug}`} width={360} height={360} unoptimized /></span></span>}<div><strong>{artwork.title || artwork.slug}</strong><small>Kolejność: {String(artwork.order ?? 0)} · {artwork.slug} · {String(artwork.publication_status || "draft")}</small></div><button className="admin-button" type="button" aria-expanded={isExpanded} onClick={() => isExpanded ? resetArtworkForm() : editArtwork(artwork)}>{isExpanded ? "Zwiń" : "Edytuj"}</button><button className="admin-button admin-danger" type="button" onClick={() => void removeArtwork(artwork)}>Usuń</button></div>
+            {isExpanded && <div className="admin-artwork-expanded">{renderArtworkEditor()}</div>}
+          </article>;
+        })}{!sortedAdminArtworks.length && <p>Brak dzieł w bazie.</p>}</div></div>
+      {false && <><form className="admin-form admin-editor" onSubmit={saveArtwork} autoComplete="off"><h2>{editingArtwork ? "Edycja dzieła" : "Nowe dzieło"}</h2><ImageField id="artwork-image" key={`artwork-image-${editingArtwork?.id ?? "new"}-${fileResetKey}`} multiple onChange={setArtworkFiles} />
         {artworkFiles.length > 0 && (
           <div className="admin-pending-files">
             <span className="admin-pending-files-title">Wybrane pliki do wgrania ({artworkFiles.length}):</span>
@@ -553,7 +653,7 @@ export default function AdminPage() {
             </button>
           </div>
         )}
-        {editingArtwork && <div className="admin-image-list"><h3>Zdjęcia zapisane przy dziele</h3>{media.filter((asset) => asset.artwork_id === editingArtwork.id && (asset.role === "thumbnail" || asset.role === "high_resolution")).sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)).map((asset) => { const src = supabase?.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path).data.publicUrl; return <article className="admin-image-row" key={asset.id}>{src && <Image src={src} alt={String(asset.alt_text ?? "")} width={88} height={88} unoptimized />}<span>{asset.role === "thumbnail" ? "Główne" : "Dodatkowe"}</span><button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => void removeArtworkImage(editingArtwork, asset)}>Usuń zdjęcie</button></article>; })}{!media.some((asset) => asset.artwork_id === editingArtwork.id && (asset.role === "thumbnail" || asset.role === "high_resolution")) && <p>To dzieło nie ma jeszcze zapisanych zdjęć.</p>}</div>}
+        {editingArtwork && <div className="admin-image-list"><h3>Zdjęcia zapisane przy dziele</h3>{media.filter((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")).sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)).map((asset) => { const src = supabase?.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path).data.publicUrl; return <article className="admin-image-row" key={asset.id}>{src && <Image src={src} alt={String(asset.alt_text ?? "")} width={88} height={88} unoptimized />}<span>{asset.role === "thumbnail" ? "Główne" : "Dodatkowe"}</span><button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => void removeArtworkImage(editingArtwork!, asset)}>Usuń zdjęcie</button></article>; })}{!media.some((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")) && <p>To dzieło nie ma jeszcze zapisanych zdjęć.</p>}</div>}
         <label className="admin-field">Tytuł<input value={artworkForm.title} onChange={(event) => setArtworkForm({ ...artworkForm, title: event.target.value })} /></label>
         <label className="admin-field">Slug<input value={artworkForm.slug} onChange={(event) => setArtworkForm({ ...artworkForm, slug: event.target.value })} placeholder="tworzy-się-z-tytułu" /></label>
         <label className="admin-field">Opis<textarea rows={4} value={artworkForm.description} onChange={(event) => setArtworkForm({ ...artworkForm, description: event.target.value })} /></label>
@@ -561,12 +661,11 @@ export default function AdminPage() {
         <div className="admin-field-grid">{[["year","Rok"],["size","Rozmiar"],["place","Miejsce"],["frame","Rama"],["order","Kolejność"]].map(([key,label]) => <label className="admin-field" key={key}>{label}<input type={key === "order" ? "number" : "text"} value={artworkForm[key]} onChange={(event) => setArtworkForm({ ...artworkForm, [key]: event.target.value })} /></label>)}</div>
         <div className="admin-field-grid">{currencies.map((currency) => <label className="admin-field" key={currency.code}>Cena {currency.code}<input type="number" min="0" step="0.01" value={priceForm[currency.code] ?? ""} onChange={(event) => setPriceForm({ ...priceForm, [currency.code]: event.target.value })} /></label>)}</div>
         <p className="admin-help">W polu Rama wpisz opis ramy lub „bez ramy”, jeśli dzieło jej nie ma. Puste pole oznacza brak informacji.</p>
-        <label className="admin-field">Kolorystyka<input value={artworkForm.colors} onChange={(event) => setArtworkForm({ ...artworkForm, colors: event.target.value })} placeholder="np. niebieski, czerwony" /><small>Oddziel kolory przecinkami.</small></label>
         {[ ["availability","Dostępność",["available","reserved","sold","gifted","not_for_sale"]], ["publication_status","Publikacja",["draft","published","hidden"]], ["sale_mode","Tryb sprzedaży",["direct","inquiry","none"]], ["method","Technika",["","Olej na płycie","Olej na płótnie","Ołówek na papierze"]], ["author","Autor",authors.map((a) => a.id)] ].map(([key,label,options]) => <label className="admin-field" key={String(key)}>{String(label)}<select value={artworkForm[String(key)] ?? ""} onChange={(event) => setArtworkForm({ ...artworkForm, [String(key)]: event.target.value })}><option value="">—</option>{(options as string[]).map((option) => { const author = authors.find((a) => a.id === option); return <option key={option} value={option}>{author ? author.name : option}</option>})}</select></label>)}
         <label className="admin-check"><input type="checkbox" checked={artworkForm.is_main === "true"} onChange={(event) => setArtworkForm({ ...artworkForm, is_main: String(event.target.checked) })} /> Użyj jako tła strony głównej</label>
-        <fieldset className="admin-tag-picker"><legend>Tagi {selectedTags.length > 0 && <button type="button" className="admin-tag-clear" onClick={() => setSelectedTags([])}>(odznacz wszystkie)</button>}</legend>{tags.map((tag) => <label key={tag.id}><input type="checkbox" id={`tag-${tag.id}`} name={`tag-${tag.id}`} autoComplete="off" checked={selectedTags.includes(tag.id)} onChange={(event) => setSelectedTags(event.target.checked ? [...selectedTags, tag.id] : selectedTags.filter((id) => id !== tag.id))} /> {tag.name}</label>)}{!tags.length && <small>Najpierw dodaj tagi w sekcji Tagi.</small>}</fieldset>
+        <fieldset className="admin-tag-picker"><legend>Tagi {selectedTags.length > 0 && <button type="button" className="admin-tag-clear" onClick={() => setSelectedTags([])}>(odznacz wszystkie)</button>}</legend>{tags.map((tag) => <label key={tag.id}><input type="checkbox" id={`tag-${tag.id}`} name={`tag-${tag.id}`} autoComplete="off" checked={selectedTags.includes(tag.id)} onChange={(event) => setSelectedTags(event.target.checked ? [...selectedTags, tag.id] : selectedTags.filter((id) => id !== tag.id))} /> {tag.name}</label>)}<div className="admin-new-tag"><label htmlFor="new-artwork-tag">Nowy tag</label><input id="new-artwork-tag" value={newArtworkTagName} onChange={(event) => setNewArtworkTagName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void addArtworkTag(); } }} placeholder="np. pejzaż" /><button type="button" className="admin-button" disabled={busy} onClick={() => void addArtworkTag()}>Dodaj i zaznacz</button></div></fieldset>
         <div className="admin-form-actions"><button className="button" disabled={busy}>{busy ? "Zapisuję…" : "Zapisz dzieło"}</button>{editingArtwork && <button type="button" className="admin-button" onClick={resetArtworkForm}>Anuluj edycję</button>}</div>
-      </form></div>;
+      </form></>}</div>;
     })()}
 
     {section === "tags" && <div className="admin-columns"><div><h2>Tagi</h2><div className="admin-list">{tags.map((tag) => <article className="admin-row" key={tag.id}><strong>{tag.name}</strong><button className="admin-button" type="button" onClick={() => { setEditingTag(tag); setTagName(tag.name); }}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeTag(tag)}>Usuń</button></article>)}{!tags.length && <p>Brak tagów.</p>}</div></div><form className="admin-form admin-editor" onSubmit={saveTag}><h2>{editingTag ? "Edycja tagu" : "Nowy tag"}</h2><label className="admin-field">Nazwa<input required value={tagName} onChange={(event) => setTagName(event.target.value)} /></label><div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz tag</button>{editingTag && <button className="admin-button" type="button" onClick={() => { setEditingTag(null); setTagName(""); }}>Anuluj</button>}</div><p className="admin-help">Tag może być współdzielony przez wiele dzieł. Usunięcie odłącza go od wszystkich dzieł.</p></form></div>}
@@ -577,9 +676,9 @@ export default function AdminPage() {
       <form className="admin-form admin-editor" onSubmit={saveRoom}><h2>{editingRoom ? "Edycja pomieszczenia" : "Nowe pomieszczenie"}</h2><ImageField id="room-image" current={editingRoom ? (() => { const item = media.find((entry) => entry.room_id === editingRoom.id && entry.role === "room_image"); return item ? supabase?.storage.from(item.storage_bucket).getPublicUrl(item.storage_path).data.publicUrl : undefined; })() : undefined} onChange={(files) => setRoomFile(files[0] ?? null)} /><label className="admin-field">Nazwa<input required value={String(roomForm.label)} onChange={(event) => setRoomForm({ ...roomForm, label: event.target.value, slug: roomForm.slug || slugify(event.target.value) })} /></label><label className="admin-field">Slug<input value={String(roomForm.slug)} onChange={(event) => setRoomForm({ ...roomForm, slug: event.target.value })} /></label><label className="admin-check"><input type="checkbox" checked={roomForm.is_primary === true} onChange={(event) => setRoomForm({ ...roomForm, is_primary: event.target.checked, parent_room_id: "" })} /> Pomieszczenie główne</label>{roomForm.is_primary !== true && <label className="admin-field">Nadrzędne pomieszczenie<select required value={String(roomForm.parent_room_id)} onChange={(event) => setRoomForm({ ...roomForm, parent_room_id: event.target.value })}><option value="">Wybierz główne</option>{rooms.filter((room) => room.is_primary && room.id !== editingRoom?.id).map((room) => <option value={room.id} key={room.id}>{room.label || room.slug}</option>)}</select></label>}<label className="admin-field">Kolejność<input type="number" value={String(roomForm.sort_order)} onChange={(event) => setRoomForm({ ...roomForm, sort_order: event.target.value })} /></label><label className="admin-check"><input type="checkbox" checked={roomForm.is_published === true} onChange={(event) => setRoomForm({ ...roomForm, is_published: event.target.checked })} /> Opublikowane</label><div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz pomieszczenie</button>{editingRoom && <button type="button" className="admin-button" onClick={() => { setEditingRoom(null); setRoomForm(emptyRoom); }}>Anuluj</button>}</div></form></div>}
 
     {section === "exhibitions" && <div className="admin-columns"><div><div className="admin-section-title"><h2>Wystawy</h2><button className="admin-button" type="button" onClick={() => { setEditingExhibition(null); setExhibitionForm(emptyExhibition); setExhibitionFile(null); }}>+ Dodaj wystawę</button></div><div className="admin-list">{exhibitions.map((exhibition) => { const image = media.find((asset) => asset.exhibition_id === exhibition.id); const src = image ? supabase?.storage.from(image.storage_bucket).getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-row" key={exhibition.id}>{src && <Image src={src} alt="" width={64} height={64} unoptimized />}<div><strong>{exhibition.title}</strong><small>{exhibition.slug} · {String(exhibition.venue || "bez miejsca")}</small></div><button className="admin-button" type="button" onClick={() => editExhibition(exhibition)}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeExhibition(exhibition)}>Usuń</button></article>; })}{!exhibitions.length && <p>Brak wystaw.</p>}</div></div><form className="admin-form admin-editor" onSubmit={saveExhibition}><h2>{editingExhibition ? "Edycja wystawy" : "Nowa wystawa"}</h2><ImageField label="Okładka wystawy" id="exhibition-image" current={editingExhibition ? (() => { const item = media.find((entry) => entry.exhibition_id === editingExhibition.id); return item ? supabase?.storage.from(item.storage_bucket).getPublicUrl(item.storage_path).data.publicUrl : undefined; })() : undefined} onChange={(files) => setExhibitionFile(files[0] ?? null)} /><label className="admin-field">Tytuł<input required value={String(exhibitionForm.title)} onChange={(event) => setExhibitionForm({ ...exhibitionForm, title: event.target.value, slug: exhibitionForm.slug || slugify(event.target.value) })} /></label><label className="admin-field">Slug<input value={String(exhibitionForm.slug)} onChange={(event) => setExhibitionForm({ ...exhibitionForm, slug: event.target.value })} /></label><label className="admin-field">Miejsce<input value={String(exhibitionForm.venue)} onChange={(event) => setExhibitionForm({ ...exhibitionForm, venue: event.target.value })} /></label><div className="admin-field-grid"><label className="admin-field">Data od<input type="date" value={String(exhibitionForm.start_date)} onChange={(event) => setExhibitionForm({ ...exhibitionForm, start_date: event.target.value })} /></label><label className="admin-field">Data do<input type="date" value={String(exhibitionForm.end_date)} onChange={(event) => setExhibitionForm({ ...exhibitionForm, end_date: event.target.value })} /></label></div><label className="admin-field">Opis<textarea rows={4} value={String(exhibitionForm.description)} onChange={(event) => setExhibitionForm({ ...exhibitionForm, description: event.target.value })} /></label><label className="admin-field">Kolejność<input type="number" value={String(exhibitionForm.sort_order)} onChange={(event) => setExhibitionForm({ ...exhibitionForm, sort_order: event.target.value })} /></label><label className="admin-check"><input type="checkbox" checked={exhibitionForm.is_published === true} onChange={(event) => setExhibitionForm({ ...exhibitionForm, is_published: event.target.checked })} /> Opublikowana</label><div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz wystawę</button>{editingExhibition && <button type="button" className="admin-button" onClick={() => { setEditingExhibition(null); setExhibitionForm(emptyExhibition); }}>Anuluj</button>}</div><p className="admin-help">Wystawy nie mają przypisanych dzieł.</p></form></div>}
-    {section === "photos" && editingArtwork && <AdminTranslations key={`artwork-${editingArtwork.id}`} kind="artwork" id={editingArtwork.id} />}
     {section === "exhibitions" && !editingExhibition && <p className="admin-help">Aby dodać tłumaczenia, zapisz wystawę i wybierz „Edytuj”.</p>}
     {section === "exhibitions" && editingExhibition && <AdminTranslations key={`exhibition-${editingExhibition.id}`} kind="exhibition" id={editingExhibition.id} />}
     {section === "currencies" && <AdminCurrencySettings onChange={() => { void verifyAndLoad(); }} />}
+    {section === "ahg36" && <AdminAhg36 artworks={artworks.map((item) => ({ id: item.id, title: item.title, availability: typeof item.availability === "string" ? item.availability : null }))} prices={artworkPrices} onRefresh={verifyAndLoad} onOpenArtwork={(id) => { const artwork = artworks.find((item) => item.id === id); if (artwork) { setSection("photos"); editArtwork(artwork); } }} />}
   </section>;
 }

@@ -32,6 +32,7 @@ export function ArtworkCard({ artwork }: { artwork: Artwork }) {
           width={artwork.thumbnail.width}
           height={artwork.thumbnail.height}
           sizes="(max-width: 700px) 100vw, 33vw"
+          unoptimized
         />
       </Link>
       <div className="artwork-card-copy">

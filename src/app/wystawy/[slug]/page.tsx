@@ -32,7 +32,7 @@ export default async function ExhibitionDetailPage({ params }: { params: Promise
       <h1 id="exhibition-title">{exhibition.title}</h1>
       {exhibition.venue ? <p className="exhibition-venue">{exhibition.venue}</p> : null}
       {dates ? <p className="exhibition-dates">{dates}</p> : null}
-      {exhibition.image ? <Image className="exhibition-detail-image" src={exhibition.image.src} alt={exhibition.image.alt} width={exhibition.image.width} height={exhibition.image.height} priority /> : null}
+      {exhibition.image ? <Image className="exhibition-detail-image" src={exhibition.image.src} alt={exhibition.image.alt} width={exhibition.image.width} height={exhibition.image.height} priority unoptimized /> : null}
       {exhibition.description ? <p className="exhibition-description">{exhibition.description}</p> : null}
     </article>
   );

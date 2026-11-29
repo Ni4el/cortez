@@ -18,11 +18,23 @@ export type Artwork = {
   saleMode: SaleMode;
   price?: number;
   createdAt?: string;
+  tags: ArtworkTag[];
   images: MediaAsset[];
   thumbnail?: MediaAsset;
   wallView?: MediaAsset;
   highResolutionView?: MediaAsset;
 };
+
+export type ArtworkTag = {
+  id: string;
+  name: string;
+};
+
+export function artworkHasAllTags(artwork: Pick<Artwork, "tags">, tagIds: string[]) {
+  if (!tagIds.length) return true;
+  const artworkTagIds = new Set(artwork.tags.map((tag) => tag.id));
+  return tagIds.every((tagId) => artworkTagIds.has(tagId));
+}
 
 export type MediaAsset = {
   src: string;

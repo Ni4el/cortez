@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sortArtworks } from "../src/lib/catalog.ts";
+import { artworkHasAllTags, sortArtworks } from "../src/lib/catalog.ts";
 
 const artworks = [
   { id: "a", year: "2020", price: 6500, createdAt: "2020-01-01T00:00:00Z" },
@@ -21,4 +21,11 @@ test("sortowanie roku i ceny w obu kierunkach umieszcza brakujące dane na końc
 
 test("ostatnio dodane wykorzystuje datę dodania, a nie rok dzieła", () => {
   assert.deepEqual(sortArtworks(artworks, "newest").map((artwork) => artwork.id), ["b", "c", "a", "missing"]);
+});
+
+test("selected tags use AND matching and allow extra tags", () => {
+  const artwork = { tags: [{ id: "landscape", name: "Landscape" }, { id: "horse", name: "Horses" }, { id: "oil", name: "Oil" }] };
+  assert.equal(artworkHasAllTags(artwork, ["landscape", "horse"]), true);
+  assert.equal(artworkHasAllTags(artwork, ["landscape", "portrait"]), false);
+  assert.equal(artworkHasAllTags(artwork, []), true);
 });
