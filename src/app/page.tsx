@@ -3,12 +3,15 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArtworkCard } from "@/components/artwork-card";
 import { ContactForm } from "@/components/contact-form";
-import { getPublicArtworks } from "@/lib/catalog.server";
+import { ContactSocialLinks } from "@/components/contact-social-links";
+import { LandingArtworkReveal } from "@/components/landing-artwork-reveal";
+import { getLandingFeaturedArtworks, getPublicArtworks } from "@/lib/catalog.server";
 import { sortArtworksBySizeDescending } from "@/lib/catalog";
 import { sectionVisibility } from "@/lib/site-sections";
 import { PageNavigator } from "@/components/page-navigator";
 import { LandingLink } from "@/components/landing-link";
 import { getRequestPreferences } from "@/lib/i18n.server";
+import { orderConfig } from "@/lib/order-config";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +19,8 @@ export default async function HomePage() {
   const artworks = await getPublicArtworks();
   const { messages: m } = await getRequestPreferences();
   const heroImage = "/media/hero.webp";
-  const featuredArtworks = sortArtworksBySizeDescending(artworks).slice(0, 4);
+  const curated = await getLandingFeaturedArtworks(artworks);
+  const featuredArtworks = (curated.length ? curated : sortArtworksBySizeDescending(artworks)).slice(0, 4);
 
   return (
     <div className="landing-page">
@@ -48,12 +52,14 @@ export default async function HomePage() {
       <section className="landing-section" id="dziela">
         <div className="landing-section-heading"><div><p className="eyebrow">{m.collection}</p><h2>{m.works}</h2></div></div>
         {featuredArtworks.length ? (
-          <div className="artwork-grid">
-            {featuredArtworks.slice(0, 3).map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} />)}
-            <div className="artwork-card discover-cell">
-              <Link className="button" href="/dziela">{m.discover}<span aria-hidden="true"> →</span></Link>
+          <LandingArtworkReveal>
+            <div className="artwork-grid">
+              {featuredArtworks.slice(0, 3).map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} hideDetails />)}
+              <div className="artwork-card discover-cell">
+                <Link className="button" href="/dziela">{m.discover}<span aria-hidden="true"> →</span></Link>
+              </div>
             </div>
-          </div>
+          </LandingArtworkReveal>
         ) : <p className="lede">{m.catalogPreparing}</p>}
       </section>
 
@@ -99,17 +105,21 @@ export default async function HomePage() {
           <div className="landing-contact-direct">
             <p className="landing-contact-label">{m.directContact}</p>
             <a href="tel:+48512075378">+48 512 075 378</a>
-            <a href="mailto:cortezmalarz@interia.pl">cortezmalarz@interia.pl</a>
+            <a href={`mailto:${orderConfig.galleryEmail}`}>{orderConfig.galleryEmail}</a>
           </div>
+          <ContactSocialLinks />
         </div>
         <ContactForm
-          email="cortezmalarz@interia.pl"
+          email={orderConfig.galleryEmail}
           labels={{
             sender: m.contactSender,
             subject: m.contactSubject,
             message: m.contactMessage,
             send: m.sendMessage,
             opening: m.openingMail,
+            sending: m.contactSending,
+            sent: m.contactSent,
+            error: m.contactError,
           }}
         />
       </section>

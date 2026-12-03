@@ -74,6 +74,7 @@ async function loadPublicArtworks(languageCode: string, currencyCode: string): P
       saleMode: record.sale_mode,
       price: pricesResult.data?.find((item) => item.artwork_id === record.id)?.amount,
       createdAt: record.created_at,
+      order: record.order ?? 0,
       tags: (artworkTagsResult.data ?? [])
         .filter((link) => link.artwork_id === record.id)
         .map((link) => ({ id: link.tag_id, name: tagsById.get(link.tag_id) }))
@@ -105,6 +106,21 @@ export async function getPublicArtwork(slug: string): Promise<Artwork | undefine
   return (await getPublicArtworks()).find((artwork) => artwork.slug === slug);
 }
 
+export async function getLandingFeaturedArtworks(artworks?: Artwork[]): Promise<Artwork[]> {
+  const all = artworks ?? await getPublicArtworks();
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase
+    .from("landing_featured_artworks")
+    .select("artwork_id,sort_order")
+    .order("sort_order")
+    .order("created_at");
+  throwIfError(error, "nie udało się pobrać wyróżnionych dzieł");
+  const byId = new Map(all.map((artwork) => [artwork.id, artwork]));
+  return (data ?? [])
+    .map((row) => byId.get(row.artwork_id))
+    .filter((artwork): artwork is Artwork => Boolean(artwork));
+}
+
 async function loadPublicExhibitions(languageCode: string): Promise<Exhibition[]> {
   const supabase = createPublicSupabaseClient();
   const { data: records, error } = await supabase
@@ -125,16 +141,18 @@ async function loadPublicExhibitions(languageCode: string): Promise<Exhibition[]
     .select("*")
     .in("exhibition_id", records.map((record) => record.id))
     .eq("is_public", true)
-    .order("sort_order");
+    .order("sort_order")
+    .order("created_at");
   throwIfError(mediaError, "nie udało się pobrać zdjęć wystaw");
 
   return records.map((record) => {
     const translation = translations?.find((item) => item.exhibition_id === record.id);
-    const asset = (assets ?? []).find((item) => item.exhibition_id === record.id);
-    const image = asset ? (() => {
-      const { data } = supabase.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path);
-      return { src: data.publicUrl, alt: language.code === "pl" ? asset.alt_text || record.title : translation?.title?.trim() || record.title, width: asset.width || 1200, height: asset.height || 800 };
-    })() : undefined;
+    const images = (assets ?? [])
+      .filter((item) => item.exhibition_id === record.id)
+      .map((asset) => {
+        const { data } = supabase.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path);
+        return { src: data.publicUrl, alt: language.code === "pl" ? asset.alt_text || record.title : translation?.title?.trim() || record.title, width: asset.width || 1200, height: asset.height || 800 };
+      });
     return {
       id: record.id,
       slug: record.slug,
@@ -143,7 +161,8 @@ async function loadPublicExhibitions(languageCode: string): Promise<Exhibition[]
       startDate: record.start_date || undefined,
       endDate: record.end_date || undefined,
       description: translation?.description?.trim() || record.description || undefined,
-      image,
+      images,
+      image: images[0],
     };
   });
 }

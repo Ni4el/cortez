@@ -1,10 +1,7 @@
-import { getRequestPreferences } from "@/lib/i18n.server";
-
-export async function SiteFooter() {
-  const { messages } = await getRequestPreferences();
+export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <p>{messages.footer}</p>
+      <p>© 2026 Krzysztof Zając</p>
     </footer>
   );
 }

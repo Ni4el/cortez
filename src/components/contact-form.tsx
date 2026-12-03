@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { sendContactMessageAction } from "@/app/mail-actions";
+import { useLocale } from "@/components/locale-provider";
 
 type ContactFormLabels = {
   sender: string;
@@ -8,21 +10,33 @@ type ContactFormLabels = {
   message: string;
   send: string;
   opening: string;
+  sending: string;
+  sent: string;
+  error: string;
 };
 
 export function ContactForm({ email, labels }: { email: string; labels: ContactFormLabels }) {
-  const [status, setStatus] = useState("");
+  const { language } = useLocale();
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const sender = String(data.get("sender") ?? "").trim();
-    const subject = String(data.get("subject") ?? "").trim();
-    const message = String(data.get("message") ?? "").trim();
-    const body = `${labels.sender}: ${sender}\n\n${message}`;
-    const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setStatus(labels.opening);
-    window.location.href = mailto;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setStatus("sending");
+    const result = await sendContactMessageAction({
+      sender: String(data.get("sender") ?? "").trim(),
+      subject: String(data.get("subject") ?? "").trim(),
+      message: String(data.get("message") ?? "").trim(),
+      website: String(data.get("website") ?? "").trim(),
+      locale: language.locale,
+    });
+    if (result.ok) {
+      form.reset();
+      setStatus("sent");
+    } else {
+      setStatus("error");
+    }
   }
 
   return (
@@ -39,10 +53,16 @@ export function ContactForm({ email, labels }: { email: string; labels: ContactF
       </div>
       <label className="contact-form-field">
         <span>{labels.message}</span>
-        <textarea name="message" rows={4} required />
+        <textarea name="message" rows={4} required minLength={10} maxLength={5000} />
       </label>
-      <button type="submit" className="button">{labels.send}</button>
-      {status ? <p className="contact-form-status" role="status" aria-live="polite">{status}</p> : null}
+      <div className="contact-honeypot" aria-hidden="true">
+        <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
+      </div>
+      <button type="submit" className="button" disabled={status === "sending"}>
+        {status === "sending" ? labels.sending : labels.send}
+      </button>
+      {status === "sent" ? <p className="contact-form-status" role="status" aria-live="polite">{labels.sent}</p> : null}
+      {status === "error" ? <p className="contact-form-status contact-form-error" role="alert">{labels.error} <a href={`mailto:${email}`}>{email}</a></p> : null}
     </form>
   );
 }

@@ -1,2 +1,5 @@
 [functions.ahg36-sync]
 verify_jwt = false
+
+[functions.mail]
+verify_jwt = false

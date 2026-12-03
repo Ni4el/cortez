@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageToggle } from "@/components/language-toggle";
@@ -10,13 +11,16 @@ import { useLocale } from "@/components/locale-provider";
 
 export function SiteHeader() {
   const { t } = useLocale();
+  const pathname = usePathname();
   const [visible, setVisible] = useState(true);
+  const [atTop, setAtTop] = useState(true);
 
   useEffect(() => {
     let previousY = window.scrollY;
     const onScroll = () => {
       const currentY = window.scrollY;
       setVisible(currentY <= 100 || currentY < previousY);
+      setAtTop(currentY <= 8);
       previousY = currentY;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -24,7 +28,7 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className={`site-header${visible ? " is-visible" : " is-hidden"}`}>
+    <header className={`site-header${pathname === "/" ? " is-landing" : ""}${atTop ? " is-top" : ""}${visible ? " is-visible" : " is-hidden"}`}>
       <SideNavigation />
       <Link className="wordmark" href="/" aria-label={t("home")}>
         <Image src="/media/cortez_podpis-256.webp" alt="" width={64} height={64} unoptimized />

@@ -9,7 +9,7 @@ export type Artwork = {
   method?: "Olej na płycie" | "Olej na płótnie" | "Ołówek na papierze";
   size?: string;
   place?: string;
-  frame?: string;
+  frame?: boolean;
   colors?: string;
   author?: string;
   availability: "available" | "reserved" | "sold" | "gifted" | "not_for_sale";
@@ -18,6 +18,7 @@ export type Artwork = {
   saleMode: SaleMode;
   price?: number;
   createdAt?: string;
+  order?: number;
   tags: ArtworkTag[];
   images: MediaAsset[];
   thumbnail?: MediaAsset;
@@ -51,6 +52,7 @@ export type Exhibition = {
   startDate?: string;
   endDate?: string;
   description?: string;
+  images: MediaAsset[];
   image?: MediaAsset;
 };
 
@@ -235,8 +237,29 @@ export function parseArtworkDimensions(size?: string): { width: number; height: 
   return { width, height, area: width * height };
 }
 
+export function roundArtworkDimension(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  const rounded = value < 25 ? Math.round(value / 5) * 5 : Math.ceil(value / 5) * 5;
+  return Math.max(5, rounded);
+}
+
+export function normalizeArtworkDimensions(size?: string): { width: number; height: number; area: number } {
+  const exact = parseArtworkDimensions(size);
+  if (exact.width <= 0 || exact.height <= 0) return exact;
+  const width = roundArtworkDimension(exact.width);
+  const height = roundArtworkDimension(exact.height);
+  return { width, height, area: width * height };
+}
+
+export function normalizeArtworkSize(size?: string): string | undefined {
+  const trimmed = size?.trim();
+  if (!trimmed) return undefined;
+  const { width, height } = normalizeArtworkDimensions(trimmed);
+  return width > 0 && height > 0 ? `${width} x ${height}` : trimmed;
+}
+
 export function getArtworkSizeCategory(size?: string): "small" | "medium" | "large" | undefined {
-  const { width, height } = parseArtworkDimensions(size);
+  const { width, height } = normalizeArtworkDimensions(size);
   if (width <= 0 || height <= 0) return undefined;
   const longestSide = Math.max(width, height);
   if (longestSide < 40) return "small";
@@ -245,20 +268,20 @@ export function getArtworkSizeCategory(size?: string): "small" | "medium" | "lar
 }
 
 export function getArtworkOrientation(size?: string): "vertical" | "horizontal" | undefined {
-  const { width, height } = parseArtworkDimensions(size);
+  const { width, height } = normalizeArtworkDimensions(size);
   if (width <= 0 || height <= 0 || width === height) return undefined;
   return width > height ? "vertical" : "horizontal";
 }
 
 export function sortArtworksBySizeDescending(artworks: Artwork[]): Artwork[] {
   return [...artworks].sort((a, b) => {
-    const areaA = parseArtworkDimensions(a.size).area;
-    const areaB = parseArtworkDimensions(b.size).area;
-    if (areaB !== areaA) {
-      return areaB - areaA;
+    const dimensionsA = normalizeArtworkDimensions(a.size);
+    const dimensionsB = normalizeArtworkDimensions(b.size);
+    if (dimensionsB.area !== dimensionsA.area) {
+      return dimensionsB.area - dimensionsA.area;
     }
-    const maxDimA = Math.max(parseArtworkDimensions(a.size).width, parseArtworkDimensions(a.size).height);
-    const maxDimB = Math.max(parseArtworkDimensions(b.size).width, parseArtworkDimensions(b.size).height);
+    const maxDimA = Math.max(dimensionsA.width, dimensionsA.height);
+    const maxDimB = Math.max(dimensionsB.width, dimensionsB.height);
     if (maxDimB !== maxDimA) {
       return maxDimB - maxDimA;
     }
@@ -266,10 +289,13 @@ export function sortArtworksBySizeDescending(artworks: Artwork[]): Artwork[] {
   });
 }
 
-export type ArtworkSort = "default" | "year-asc" | "year-desc" | "price-asc" | "price-desc" | "newest";
+export type ArtworkSort = "default" | "order-desc" | "year-asc" | "year-desc" | "price-asc" | "price-desc" | "newest";
 
 export function sortArtworks(artworks: Artwork[], sort: ArtworkSort): Artwork[] {
   if (sort === "default") return artworks;
+  if (sort === "order-desc") {
+    return [...artworks].sort((a, b) => (b.order ?? 0) - (a.order ?? 0) || (a.title ?? "").localeCompare(b.title ?? "", "pl", { sensitivity: "base", numeric: true }));
+  }
   return [...artworks].sort((a, b) => {
     if (sort === "year-asc" || sort === "year-desc") {
       const first = a.year?.trim();

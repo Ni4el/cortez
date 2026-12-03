@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArtworkActions } from "@/components/artwork-actions";
 import { ArtworkImageViewer } from "@/components/artwork-image-viewer";
 import { ArtworkBackButton } from "@/components/artwork-back-button";
-import { canOfferDirectSale, formatPrice } from "@/lib/catalog";
+import { formatPrice } from "@/lib/catalog";
 import { getPublicArtwork } from "@/lib/catalog.server";
 import { getRequestPreferences } from "@/lib/i18n.server";
 
@@ -15,7 +15,8 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
   const { messages: m, currency, currencies } = await getRequestPreferences();
   if (!artwork || !artwork.title) notFound();
 
-  const directSaleAvailable = canOfferDirectSale(artwork);
+  const buyAvailable = artwork.availability === "available" && artwork.saleMode === "direct";
+  const inquireAvailable = artwork.availability === "sold" || (artwork.availability === "available" && artwork.saleMode === "inquiry");
   const currencyFormat = currencies.find((item) => item.code === currency);
   const displayImage = artwork.highResolutionView ?? artwork.thumbnail ?? artwork.wallView;
   const galleryImages = artwork.images.length ? artwork.images : displayImage ? [displayImage] : [];
@@ -40,12 +41,13 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
             {artwork.year ? <><dt>{m.year}</dt><dd>{artwork.year}</dd></> : null}
             {artwork.method ? <><dt>{m.technique}</dt><dd>{m[artwork.method] ?? artwork.method}</dd></> : null}
             {artwork.size ? <><dt>{m.dimensions}</dt><dd>{artwork.size}</dd></> : null}
+            {artwork.frame === true ? <><dt>{m.inFrame}</dt><dd>{m.framedYes}</dd></> : null}
           </dl>
           {typeof artwork.price === "number" && currencyFormat ? <p className="artwork-price">{formatPrice(artwork.price, currency, currencyFormat)}</p> : null}
-          {directSaleAvailable ? (
-            <p className="action-note">{m.directSaleNote}</p>
-          ) : artwork.saleMode === "inquiry" ? (
-            <Link className="button" href="/#kontakt">{m.inquireArtwork}</Link>
+          {buyAvailable ? (
+            <ArtworkActions mode="buy" slug={artwork.slug} title={artwork.title} size={artwork.size} />
+          ) : inquireAvailable ? (
+            <ArtworkActions mode="inquire" slug={artwork.slug} title={artwork.title} size={artwork.size} />
           ) : null}
         </div>
       </div>

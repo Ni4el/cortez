@@ -1,6 +1,6 @@
 import { ArtworksCatalog } from "@/components/artworks-catalog";
 import { EmptyState } from "@/components/empty-state";
-import { sortArtworksBySizeDescending } from "@/lib/catalog";
+import { sortArtworks } from "@/lib/catalog";
 import { getPublicArtworks } from "@/lib/catalog.server";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function ArtworksPage() {
   const artworks = await getPublicArtworks();
   const { messages: m } = await getRequestPreferences();
-  const sortedArtworks = sortArtworksBySizeDescending(artworks);
+  const sortedArtworks = sortArtworks(artworks, "order-desc");
   if (sortedArtworks.length === 0) {
     return (
       <EmptyState eyebrow={m.catalog} title={m.catalogEmptyTitle} backButton={<LandingBackButton defaultHash="#dziela" />}>

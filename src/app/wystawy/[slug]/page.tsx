@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ExhibitionGallery } from "@/components/exhibition-gallery";
 import { getPublicExhibition } from "@/lib/catalog.server";
 import { getRequestPreferences } from "@/lib/i18n.server";
 
@@ -33,7 +34,8 @@ export default async function ExhibitionDetailPage({ params }: { params: Promise
       {exhibition.venue ? <p className="exhibition-venue">{exhibition.venue}</p> : null}
       {dates ? <p className="exhibition-dates">{dates}</p> : null}
       {exhibition.image ? <Image className="exhibition-detail-image" src={exhibition.image.src} alt={exhibition.image.alt} width={exhibition.image.width} height={exhibition.image.height} priority unoptimized /> : null}
-      {exhibition.description ? <p className="exhibition-description">{exhibition.description}</p> : null}
+      {exhibition.description ? <p className="exhibition-description about-copy">{exhibition.description}</p> : null}
+      {exhibition.images.length > 1 ? <ExhibitionGallery images={exhibition.images.slice(1)} /> : null}
     </article>
   );
 }

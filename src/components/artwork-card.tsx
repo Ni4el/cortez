@@ -5,7 +5,7 @@ import Link from "next/link";
 import { type Artwork } from "@/lib/catalog";
 import { useLocale } from "@/components/locale-provider";
 
-export function ArtworkCard({ artwork }: { artwork: Artwork }) {
+export function ArtworkCard({ artwork, hideDetails = false }: { artwork: Artwork; hideDetails?: boolean }) {
   const { t } = useLocale();
   if (!artwork.thumbnail || !artwork.title) return null;
 
@@ -35,7 +35,7 @@ export function ArtworkCard({ artwork }: { artwork: Artwork }) {
           unoptimized
         />
       </Link>
-      <div className="artwork-card-copy">
+      {hideDetails ? null : <div className="artwork-card-copy">
         <div className="artwork-card-info">
           <h2 className="artwork-card-title" title={artwork.title}>
             <Link href={`/dziela/${artwork.slug}`} onClick={handleCardClick}>
@@ -45,7 +45,7 @@ export function ArtworkCard({ artwork }: { artwork: Artwork }) {
           {artwork.year ? <p>{artwork.year}</p> : null}
         </div>
         <span className={`status status-${artwork.availability}`}>{t(artwork.availability)}</span>
-      </div>
+      </div>}
     </article>
   );
 }

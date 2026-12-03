@@ -4,27 +4,25 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownUp, SlidersHorizontal } from "lucide-react";
 import { ArtworkCard } from "@/components/artwork-card";
 import { useLocale } from "@/components/locale-provider";
-import { artworkHasAllTags, availabilityLabels, getArtworkOrientation, getArtworkSizeCategory, sortArtworks, type Artwork, type ArtworkSort } from "@/lib/catalog";
+import { artworkHasAllTags, availabilityLabels, getArtworkOrientation, getArtworkSizeCategory, normalizeArtworkSize, sortArtworks, type Artwork, type ArtworkSort } from "@/lib/catalog";
 
 const emptyFilters = { availability: "", year: "", method: "", priceMax: "", frame: "", size: "", sizeCategory: "", orientation: "", tags: [] as string[] };
 const textFilterKeys = ["availability", "year", "method", "priceMax", "frame", "size", "sizeCategory", "orientation"] as const;
 const sortOptions: { value: ArtworkSort; label: string }[] = [
-  { value: "default", label: "sortDefault" },
+  { value: "order-desc", label: "sortOrderDesc" },
+  { value: "newest", label: "sortNewest" },
   { value: "year-desc", label: "sortYearDesc" },
   { value: "year-asc", label: "sortYearAsc" },
   { value: "price-asc", label: "sortPriceAsc" },
   { value: "price-desc", label: "sortPriceDesc" },
-  { value: "newest", label: "sortNewest" },
 ];
 
 function normalizeText(text: string) {
   return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim();
 }
 
-function frameStatus(frame?: string) {
-  const value = normalizeText(frame ?? "");
-  if (!value) return "";
-  return /^(nie|brak|bez|no|none)(\b|$)/.test(value) ? "no" : "yes";
+function frameStatus(frame?: boolean) {
+  return frame ? "yes" : "no";
 }
 
 function uniqueValues(values: (string | undefined)[]) {
@@ -36,7 +34,7 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
   const [searchQuery, setSearchQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState(emptyFilters);
-  const [sort, setSort] = useState<ArtworkSort>("default");
+  const [sort, setSort] = useState<ArtworkSort>("order-desc");
   const [restorationReady, setRestorationReady] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -108,7 +106,7 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
       if (filters.method && artwork.method !== filters.method) return false;
       if (filters.priceMax && (artwork.price == null || artwork.price > Number(filters.priceMax))) return false;
       if (filters.frame && frameStatus(artwork.frame) !== filters.frame) return false;
-      if (filters.size && artwork.size !== filters.size) return false;
+      if (filters.size && normalizeArtworkSize(artwork.size) !== filters.size) return false;
       if (filters.sizeCategory && getArtworkSizeCategory(artwork.size) !== filters.sizeCategory) return false;
       if (filters.orientation && getArtworkOrientation(artwork.size) !== filters.orientation) return false;
       if (!artworkHasAllTags(artwork, filters.tags)) return false;
@@ -119,7 +117,7 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
 
   const years = uniqueValues(initialArtworks.map((artwork) => artwork.year)).reverse();
   const methods = uniqueValues(initialArtworks.map((artwork) => artwork.method));
-  const sizes = uniqueValues(initialArtworks.map((artwork) => artwork.size));
+  const sizes = uniqueValues(initialArtworks.map((artwork) => normalizeArtworkSize(artwork.size)));
   const tags = Array.from(new Map(initialArtworks.flatMap((artwork) => artwork.tags.map((tag) => [tag.id, tag]))).values()).sort((first, second) => first.name.localeCompare(second.name, "pl", { numeric: true }));
   const activeFilterCount = textFilterKeys.filter((key) => Boolean(filters[key])).length + filters.tags.length;
 
@@ -182,7 +180,10 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
                   <option value="">{t("all")}</option>{sizes.map((size) => <option key={size} value={size}>{size}</option>)}
                 </select>
               </label>
-              {tags.length > 0 && <fieldset className="admin-tag-picker filter-tags"><legend>Tagi</legend>{tags.map((tag) => <label key={tag.id}><input type="checkbox" checked={filters.tags.includes(tag.id)} onChange={(event) => setFilters({ ...filters, tags: event.target.checked ? [...filters.tags, tag.id] : filters.tags.filter((id) => id !== tag.id) })} /> {tag.name}</label>)}</fieldset>}
+              {tags.length > 0 && <details className="filter-tags-details">
+                <summary>{t("tags")}{filters.tags.length ? ` (${filters.tags.length})` : ""}</summary>
+                <div className="admin-tag-picker filter-tags">{tags.map((tag) => <label key={tag.id}><input type="checkbox" checked={filters.tags.includes(tag.id)} onChange={(event) => setFilters({ ...filters, tags: event.target.checked ? [...filters.tags, tag.id] : filters.tags.filter((id) => id !== tag.id) })} /> {tag.name}</label>)}</div>
+              </details>}
             </div>
             <div className="filter-actions">
               <button type="button" className="button button-secondary" onClick={() => setFilters(emptyFilters)}>{t("clearFilters")}</button>

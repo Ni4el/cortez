@@ -56,11 +56,13 @@ export function AdminTranslations({ kind, id }: { kind: "artwork" | "exhibition"
   return <form className="admin-form admin-inline-form" onSubmit={save}>
     <h2>Tłumaczenia: {kind === "artwork" ? "dzieło" : "wystawa"}</h2>
     <p className="admin-help">Tytuł i opis w głównym formularzu są tekstem źródłowym. Uzupełnione tłumaczenie, także polskie, zastępuje go na stronie. Puste pola wyświetlają tekst źródłowy.</p>
-    {languages.map((language) => <fieldset className="admin-form" key={language.code}>
-      <legend>{language.name} ({language.code.toUpperCase()})</legend>
-      <label className="admin-field">Tytuł<input value={values[language.code]?.title ?? ""} onChange={(event) => setValues({ ...values, [language.code]: { title: event.target.value, description: values[language.code]?.description ?? "" } })} /></label>
-      <label className="admin-field">Opis<textarea rows={4} value={values[language.code]?.description ?? ""} onChange={(event) => setValues({ ...values, [language.code]: { title: values[language.code]?.title ?? "", description: event.target.value } })} /></label>
-    </fieldset>)}
+    <div className="admin-translation-grid">
+      {languages.map((language) => <fieldset className="admin-form" key={language.code}>
+        <legend>{language.name} ({language.code.toUpperCase()})</legend>
+        <label className="admin-field">Tytuł<input value={values[language.code]?.title ?? ""} onChange={(event) => setValues({ ...values, [language.code]: { title: event.target.value, description: values[language.code]?.description ?? "" } })} /></label>
+        <label className="admin-field">Opis<textarea rows={4} value={values[language.code]?.description ?? ""} onChange={(event) => setValues({ ...values, [language.code]: { title: values[language.code]?.title ?? "", description: event.target.value } })} /></label>
+      </fieldset>)}
+    </div>
     {message && <p role="status">{message}</p>}
     <button className="button" disabled={busy || loading || loadFailed}>{busy ? "Zapisuję…" : "Zapisz tłumaczenia"}</button>
   </form>;

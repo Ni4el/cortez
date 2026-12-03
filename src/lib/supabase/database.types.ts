@@ -27,7 +27,7 @@ export type Database = {
           place: string | null;
           author: string | null;
           publication_status: "draft" | "published" | "hidden";
-          frame: string | null;
+          frame: boolean | null;
           colors: string | null;
           sale_mode: "direct" | "inquiry" | "none";
           is_main: boolean;
@@ -55,6 +55,18 @@ export type Database = {
         Row: { artwork_id: string; currency_code: string; amount: number };
         Insert: { artwork_id: string; currency_code: string; amount: number };
         Update: Partial<Database["public"]["Tables"]["artwork_prices"]["Row"]>;
+        Relationships: [];
+      };
+      artwork_reservations: {
+        Row: { id: string; artwork_id: string; buyer_email: string; status: "active" | "expired" | "cancelled" | "completed"; reserved_at: string; expires_at: string; created_at: string; locale: string; buyer_confirmation_sent_at: string | null; gallery_notification_sent_at: string | null; reminder_sent_at: string | null };
+        Insert: { id?: string; artwork_id: string; buyer_email: string; status?: "active" | "expired" | "cancelled" | "completed"; reserved_at?: string; expires_at: string; created_at?: string; locale?: string; buyer_confirmation_sent_at?: string | null; gallery_notification_sent_at?: string | null; reminder_sent_at?: string | null };
+        Update: Partial<Database["public"]["Tables"]["artwork_reservations"]["Insert"]>;
+        Relationships: [];
+      };
+      landing_featured_artworks: {
+        Row: { artwork_id: string; sort_order: number; created_at: string };
+        Insert: { artwork_id: string; sort_order?: number; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["landing_featured_artworks"]["Insert"]>;
         Relationships: [];
       };
       artwork_external_sources: {
@@ -155,7 +167,12 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      reserve_artwork: {
+        Args: { p_slug: string; p_email: string; p_locale?: string };
+        Returns: { reservation_id: string; artwork_id: string; title: string | null; size: string | null; buyer_email: string; expires_at: string; locale?: string };
+      };
+    };
     Enums: {
       enum_availability: "available" | "reserved" | "sold" | "gifted" | "not_for_sale";
       enum_method: "Olej na płycie" | "Olej na płótnie" | "Ołówek na papierze";
