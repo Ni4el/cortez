@@ -25,7 +25,7 @@ function config(): Settings | null {
   const refreshToken = Deno.env.get("ZOHO_REFRESH_TOKEN")?.trim();
   const accountId = Deno.env.get("ZOHO_ACCOUNT_ID")?.trim();
   if (!clientId || !clientSecret || !refreshToken || !accountId) return null;
-  const fromAddress = Deno.env.get("MAIL_FROM")?.trim() || "biuro@cortez-malarz.pl";
+  const fromAddress = Deno.env.get("MAIL_FROM")?.trim() || "kontakt@cortez-malarz.pl";
   const galleryEmail = Deno.env.get("MAIL_TO")?.trim() || fromAddress;
   const galleryCc = (Deno.env.get("MAIL_CC") ?? "")
     .split(/[;,]/)

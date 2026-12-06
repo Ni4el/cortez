@@ -1,5 +1,5 @@
 export const orderConfig = {
-  galleryEmail: "biuro@cortez-malarz.pl",
+  galleryEmail: "kontakt@cortez-malarz.pl",
   reservationDays: 7,
   bankRecipient: "[odbiorca do uzupełnienia]",
   bankAccount: "[numer konta do uzupełnienia]",

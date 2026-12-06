@@ -41,16 +41,14 @@ export function ContactForm({ email, labels }: { email: string; labels: ContactF
 
   return (
     <form className="contact-form" onSubmit={handleSubmit}>
-      <div className="contact-form-row">
-        <label className="contact-form-field">
-          <span>{labels.sender}</span>
-          <input type="email" name="sender" autoComplete="email" required />
-        </label>
-        <label className="contact-form-field">
-          <span>{labels.subject}</span>
-          <input type="text" name="subject" autoComplete="off" required />
-        </label>
-      </div>
+      <label className="contact-form-field">
+        <span>{labels.sender}</span>
+        <input type="email" name="sender" autoComplete="email" required />
+      </label>
+      <label className="contact-form-field">
+        <span>{labels.subject}</span>
+        <input type="text" name="subject" autoComplete="off" required />
+      </label>
       <label className="contact-form-field">
         <span>{labels.message}</span>
         <textarea name="message" rows={4} required minLength={10} maxLength={5000} />

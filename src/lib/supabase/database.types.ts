@@ -63,6 +63,18 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["artwork_reservations"]["Insert"]>;
         Relationships: [];
       };
+      artwork_publish_settings: {
+        Row: { id: boolean; interval_days: number; max_batch: number; next_run_at: string | null; updated_at: string };
+        Insert: { id?: boolean; interval_days?: number; max_batch?: number; next_run_at?: string | null; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["artwork_publish_settings"]["Insert"]>;
+        Relationships: [];
+      };
+      artwork_publish_queue: {
+        Row: { artwork_id: string; position: number; created_at: string };
+        Insert: { artwork_id: string; position?: number; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["artwork_publish_queue"]["Insert"]>;
+        Relationships: [];
+      };
       landing_featured_artworks: {
         Row: { artwork_id: string; sort_order: number; created_at: string };
         Insert: { artwork_id: string; sort_order?: number; created_at?: string };

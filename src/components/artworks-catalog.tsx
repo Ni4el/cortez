@@ -9,7 +9,7 @@ import { artworkHasAllTags, availabilityLabels, getArtworkOrientation, getArtwor
 const emptyFilters = { availability: "", year: "", method: "", priceMax: "", frame: "", size: "", sizeCategory: "", orientation: "", tags: [] as string[] };
 const textFilterKeys = ["availability", "year", "method", "priceMax", "frame", "size", "sizeCategory", "orientation"] as const;
 const sortOptions: { value: ArtworkSort; label: string }[] = [
-  { value: "order-desc", label: "sortOrderDesc" },
+  { value: "order-desc", label: "sortDefault" },
   { value: "newest", label: "sortNewest" },
   { value: "year-desc", label: "sortYearDesc" },
   { value: "year-asc", label: "sortYearAsc" },

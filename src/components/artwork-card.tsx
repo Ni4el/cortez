@@ -42,7 +42,6 @@ export function ArtworkCard({ artwork, hideDetails = false }: { artwork: Artwork
               {artwork.title}
             </Link>
           </h2>
-          {artwork.year ? <p>{artwork.year}</p> : null}
         </div>
         <span className={`status status-${artwork.availability}`}>{t(artwork.availability)}</span>
       </div>}

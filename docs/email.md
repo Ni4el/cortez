@@ -11,12 +11,12 @@ Nie wysyłaj tych wartości w czacie. Wpisz je samodzielnie w **Supabase → Edg
 - `ZOHO_CLIENT_ID` — Client ID z Zoho API Console (Self Client),
 - `ZOHO_CLIENT_SECRET` — Client Secret z tego samego Self Client,
 - `ZOHO_REFRESH_TOKEN` — refresh token wygenerowany dla zakresów `ZohoMail.messages.CREATE,ZohoMail.accounts.READ`,
-- `ZOHO_ACCOUNT_ID` — identyfikator konta Zoho Mail dla `biuro@cortez-malarz.pl`.
+- `ZOHO_ACCOUNT_ID` — identyfikator konta Zoho Mail dla `kontakt@cortez-malarz.pl`.
 
 Opcjonalnie:
 
-- `MAIL_FROM` — domyślnie `biuro@cortez-malarz.pl`,
-- `MAIL_TO` — główny adres galerii dla formularza i powiadomień o rezerwacjach (np. `biuro@cortez-malarz.pl`),
+- `MAIL_FROM` — domyślnie `kontakt@cortez-malarz.pl`,
+- `MAIL_TO` — główny adres galerii dla formularza i powiadomień o rezerwacjach (np. `kontakt@cortez-malarz.pl`),
 - `MAIL_CC` — opcjonalne dodatkowe adresy kopii, oddzielone przecinkami (np. `twoj-adres@example.com`),
 - `ZOHO_ACCOUNTS_BASE` — domyślnie `https://accounts.zoho.eu` (Twoja domena używa Zoho EU),
 - `ZOHO_MAIL_BASE` — domyślnie `https://mail.zoho.eu`,
@@ -24,7 +24,7 @@ Opcjonalnie:
 - `MAIL_RATE_SALT` — dowolny długi ciąg do hashowania limitów wysyłki,
 - `BANK_RECIPIENT`, `BANK_ACCOUNT`, `BANK_TRANSFER_TITLE_PREFIX` — dane do przelewu. Dopóki ich nie ustawisz, potwierdzenie nie podaje nieprawdziwych danych, tylko informuje, że prześlemy je osobno.
 
-Adres `biuro@cortez-malarz.pl` musi być kontem lub zatwierdzonym aliasem w Zoho, z którego wolno wysyłać przez API.
+Adres `kontakt@cortez-malarz.pl` musi być kontem lub zatwierdzonym aliasem w Zoho, z którego wolno wysyłać przez API.
 
 ## Konfiguracja Zoho (Self Client, EU)
 
@@ -50,7 +50,7 @@ Adres `biuro@cortez-malarz.pl` musi być kontem lub zatwierdzonym aliasem w Zoho
    Invoke-RestMethod -Uri "https://mail.zoho.eu/api/accounts" -Headers @{ Authorization = "Zoho-oauthtoken $accessToken" }
    ```
 
-   Jeśli odpowiedź zawiera kilka kont, wybierz konto, którego adresem jest `biuro@cortez-malarz.pl`.
+   Jeśli odpowiedź zawiera kilka kont, wybierz konto, którego adresem jest `kontakt@cortez-malarz.pl`.
 
 ## Wdrożenie
 
@@ -73,6 +73,6 @@ Funkcja sprawdza dane, limity i autoryzację rezerwacji. Nie wymaga hasła do sk
 
 ## Test
 
-Po ustawieniu sekretów wyślij formularz kontaktowy. Oczekiwany wynik: wiadomość na `biuro@cortez-malarz.pl` i komunikat o wysłaniu. Następnie wykonaj testową rezerwację i sprawdź oba adresy. Nie testuj na prawdziwym dziele, jeśli nie chcesz zmieniać jego statusu.
+Po ustawieniu sekretów wyślij formularz kontaktowy. Oczekiwany wynik: wiadomość na `kontakt@cortez-malarz.pl` i komunikat o wysłaniu. Następnie wykonaj testową rezerwację i sprawdź oba adresy. Nie testuj na prawdziwym dziele, jeśli nie chcesz zmieniać jego statusu.
 
 Błędy wysyłki są logowane w **Supabase → Edge Functions → mail → Logs** bez ujawniania tokenów. Jeśli Zoho zwróci błąd uwierzytelniania, najczęściej wygasł refresh token albo `MAIL_FROM` nie jest zatwierdzonym adresem konta.

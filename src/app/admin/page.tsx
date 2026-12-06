@@ -6,6 +6,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { AdminCurrencySettings, AdminTranslations } from "@/components/admin-localization";
 import { AdminAhg36 } from "@/components/admin-ahg36";
 import { AdminLandingFeatured } from "@/components/admin-landing";
+import { AdminPublishQueue } from "@/components/admin-publish-queue";
 import { revalidateArtworkCatalog, revalidateExhibitions } from "@/app/admin/actions";
 import { sortCurrencies } from "@/lib/locale-values";
 import type { Database } from "@/lib/supabase/database.types";
@@ -17,15 +18,19 @@ type Room = Row & { id: string; slug: string; label: string | null; parent_room_
 type Exhibition = Row & { id: string; slug: string; title: string };
 type Media = Row & { id: string; artwork_id: string | null; room_id: string | null; exhibition_id: string | null; storage_bucket: string; storage_path: string; role: string };
 type Author = Row & { id: string; slug: string; name: string };
-type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "landing" | "currencies" | "ahg36";
+type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "landing" | "publish" | "currencies" | "ahg36";
+
+const artworkSections: { id: Section; label: string }[] = [
+  { id: "photos", label: "Katalog" },
+  { id: "tags", label: "Tagi" },
+  { id: "landing", label: "Dzieła na start" },
+  { id: "publish", label: "Kolejka publikacji" },
+];
 
 const sections: { id: Section; label: string }[] = [
-  { id: "photos", label: "Zdjęcia" },
-  { id: "tags", label: "Tagi" },
   { id: "authors", label: "Autorzy" },
   { id: "gallery", label: "Galeria" },
   { id: "exhibitions", label: "Wystawy" },
-  { id: "landing", label: "Strona główna" },
   { id: "currencies", label: "Języki i waluty" },
   { id: "ahg36", label: "Synchronizacja AHG36" },
 ];
@@ -78,6 +83,8 @@ export default function AdminPage() {
   const [checking, setChecking] = useState(true);
   const [section, setSection] = useState<Section>("photos");
   const [artworks, setArtworks] = useState<Artwork[]>([]);
+  const [artworkMenuOpen, setArtworkMenuOpen] = useState(false);
+  const [artworkMenuSuppressed, setArtworkMenuSuppressed] = useState(false);
   const [artworkSortField, setArtworkSortField] = useState<"order" | "title">("order");
   const [artworkSortDirection, setArtworkSortDirection] = useState<"asc" | "desc">("asc");
   const [artworkSearch, setArtworkSearch] = useState("");
@@ -638,7 +645,19 @@ export default function AdminPage() {
 
   return <section className="admin-panel">
     <header className="admin-heading"><div><p className="eyebrow">Portfolio Cortez</p><h1>Panel administracyjny</h1></div><button type="button" className="admin-button" onClick={() => void logout()}>Wyloguj</button></header>
-    <nav className="admin-tabs" aria-label="Sekcje panelu">{sections.map((item) => <button key={item.id} type="button" className={section === item.id ? "is-active" : ""} onClick={() => { clearMessages(); setSection(item.id); resetArtworkForm(); resetAuthorForm(); }}>{item.label}</button>)}</nav>
+    <nav className="admin-tabs" aria-label="Sekcje panelu">
+      <div
+        className={`admin-tab-group${artworkMenuSuppressed ? " is-suppressed" : ""}`}
+        onMouseLeave={() => setArtworkMenuSuppressed(false)}
+        onKeyDown={(event) => { if (event.key === "Escape") setArtworkMenuOpen(false); }}
+      >
+        <button type="button" className={artworkSections.some((item) => item.id === section) ? "is-active" : ""} aria-haspopup="true" aria-expanded={artworkMenuOpen} onClick={() => { setArtworkMenuSuppressed(false); setArtworkMenuOpen((open) => !open); }}>Dzieła <span aria-hidden="true">▾</span></button>
+        <div className={`admin-tab-menu${artworkMenuOpen ? " is-open" : ""}`}>
+          {artworkSections.map((item) => <button key={item.id} type="button" className={section === item.id ? "is-active" : ""} onClick={() => { clearMessages(); setSection(item.id); resetArtworkForm(); resetAuthorForm(); setArtworkMenuOpen(false); setArtworkMenuSuppressed(true); (document.activeElement as HTMLElement | null)?.blur(); }}>{item.label}</button>)}
+        </div>
+      </div>
+      {sections.map((item) => <button key={item.id} type="button" className={section === item.id ? "is-active" : ""} onClick={() => { clearMessages(); setSection(item.id); resetArtworkForm(); resetAuthorForm(); setArtworkMenuOpen(false); }}>{item.label}</button>)}
+    </nav>
     {notice && <p className="admin-notice" role="status">{notice}</p>}{error && <p className="admin-error" role="alert">{error}</p>}
 
     {section === "photos" && (() => {
@@ -801,6 +820,7 @@ export default function AdminPage() {
     {section === "exhibitions" && !editingExhibition && <p className="admin-help">Aby dodać tłumaczenia, zapisz wystawę i wybierz „Edytuj”.</p>}
     {section === "exhibitions" && editingExhibition && <AdminTranslations key={`exhibition-${editingExhibition.id}`} kind="exhibition" id={editingExhibition.id} />}
     {section === "landing" && <AdminLandingFeatured artworks={artworks} />}
+    {section === "publish" && <AdminPublishQueue artworks={artworks} />}
     {section === "currencies" && <AdminCurrencySettings onChange={() => { void verifyAndLoad(); }} />}
     {section === "ahg36" && <AdminAhg36 artworks={artworks.map((item) => ({ id: item.id, title: item.title, availability: typeof item.availability === "string" ? item.availability : null }))} prices={artworkPrices} onRefresh={verifyAndLoad} onOpenArtwork={(id) => { const artwork = artworks.find((item) => item.id === id); if (artwork) { setSection("photos"); editArtwork(artwork); } }} />}
   </section>;

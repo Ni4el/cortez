@@ -51,6 +51,7 @@ export default async function HomePage() {
 
       <section className="landing-section" id="dziela">
         <div className="landing-section-heading"><div><p className="eyebrow">{m.collection}</p><h2>{m.works}</h2></div></div>
+        <noscript><style>{".landing-artwork-reveal .artwork-grid > * { opacity: 1 !important; }"}</style></noscript>
         {featuredArtworks.length ? (
           <LandingArtworkReveal>
             <div className="artwork-grid">
