@@ -18,10 +18,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+const themeInitScript = `(function(){try{var t=localStorage.getItem("cortez-theme");document.documentElement.dataset.theme=t==="light"?"light":"dark";}catch(e){document.documentElement.dataset.theme="dark";}})();`;
+
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const preferences = await getRequestPreferences();
   return (
-    <html lang={preferences.language.code} suppressHydrationWarning>
+    <html lang={preferences.language.code} data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>
         <LocaleProvider {...preferences}>
         <a className="skip-link" href="#main-content">{preferences.messages.skip}</a>

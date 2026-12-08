@@ -2,5 +2,5 @@
 export const sectionVisibility = {
   gallery: false,
   certification: false,
-  order: false,
+  order: true,
 } as const;

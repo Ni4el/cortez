@@ -405,6 +405,39 @@ export default function AdminPage() {
     finally { setBusy(false); }
   }
 
+  async function moveExhibitionImage(exhibition: Exhibition, asset: Media, direction: -1 | 1) {
+    if (!supabase || busy) return;
+    clearMessages(); setBusy(true);
+    try {
+      const ordered = media
+        .filter((item) => item.exhibition_id === exhibition.id)
+        .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0) || String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")));
+      const index = ordered.findIndex((item) => item.id === asset.id);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= ordered.length) return;
+      [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+      for (const [position, item] of ordered.entries()) {
+        if (Number(item.sort_order ?? 0) === position) continue;
+        const { error: updateError } = await supabase.from("media_assets").update({ sort_order: position }).eq("id", item.id);
+        if (updateError) throw updateError;
+      }
+      setNotice("Kolejność zdjęć wystawy zapisano.");
+      await revalidateExhibitions();
+      await verifyAndLoad();
+    } catch (cause) { setError(messageFrom(cause as { message?: string }, "Nie udało się zmienić kolejności zdjęć wystawy.")); }
+    finally { setBusy(false); }
+  }
+
+  function moveExhibitionFile(index: number, direction: -1 | 1) {
+    setExhibitionFiles((files) => {
+      const target = index + direction;
+      if (target < 0 || target >= files.length) return files;
+      const next = [...files];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
   async function saveTag(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); clearMessages(); setBusy(true);
     if (!supabase) { setBusy(false); return; }
@@ -785,14 +818,24 @@ export default function AdminPage() {
       <form className="admin-form admin-editor" onSubmit={saveExhibition}>
         <h2>{editingExhibition ? "Edycja wystawy" : "Nowa wystawa"}</h2>
         <ImageField key={`exhibition-images-${editingExhibition?.id ?? "new"}`} label="Zdjęcia wystawy" id="exhibition-images" multiple onChange={setExhibitionFiles} />
-        {exhibitionFiles.length > 0 && <p className="admin-help">Wybrano {exhibitionFiles.length} zdjęć do wgrania. Pierwsze zdjęcie będzie okładką.</p>}
+        {exhibitionFiles.length > 0 && <div className="admin-image-list">
+          <h3>Nowe zdjęcia — kolejność wgrywania</h3>
+          {exhibitionFiles.map((file, index) => <article className="admin-image-row" key={`${file.name}-${file.size}-${file.lastModified}-${index}`}>
+            <span>Nowe zdjęcie {index + 1} · {file.name}</span>
+            <button className="admin-button" type="button" disabled={index === 0} onClick={() => moveExhibitionFile(index, -1)} aria-label={`Przesuń ${file.name} wyżej`}>↑</button>
+            <button className="admin-button" type="button" disabled={index === exhibitionFiles.length - 1} onClick={() => moveExhibitionFile(index, 1)} aria-label={`Przesuń ${file.name} niżej`}>↓</button>
+          </article>)}
+          <p className="admin-help">Pierwsze zdjęcie będzie okładką, jeśli wystawa nie ma jeszcze zapisanych zdjęć.</p>
+        </div>}
         {editingExhibition && <div className="admin-image-list">
           <h3>Zdjęcia zapisane przy wystawie</h3>
-          {media.filter((asset) => asset.exhibition_id === editingExhibition!.id).sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)).map((asset, index) => {
+          {media.filter((asset) => asset.exhibition_id === editingExhibition!.id).sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)).map((asset, index, images) => {
             const src = supabase?.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path).data.publicUrl;
             return <article className="admin-image-row" key={asset.id}>
               {src && <Image src={src} alt="" width={88} height={88} unoptimized />}
               <span>{index === 0 ? "Okładka" : `Zdjęcie ${index + 1}`}</span>
+              <button className="admin-button" type="button" disabled={busy || index === 0} onClick={() => void moveExhibitionImage(editingExhibition!, asset, -1)} aria-label="Przesuń zdjęcie wyżej">↑</button>
+              <button className="admin-button" type="button" disabled={busy || index === images.length - 1} onClick={() => void moveExhibitionImage(editingExhibition!, asset, 1)} aria-label="Przesuń zdjęcie niżej">↓</button>
               <button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => void removeExhibitionImage(editingExhibition!, asset)}>Usuń zdjęcie</button>
             </article>;
           })}
@@ -814,7 +857,7 @@ export default function AdminPage() {
           <button className="button" disabled={busy}>Zapisz wystawę</button>
           {editingExhibition && <button type="button" className="admin-button" onClick={() => { setEditingExhibition(null); setExhibitionForm(emptyExhibition); setExhibitionFiles([]); }}>Anuluj</button>}
         </div>
-        <p className="admin-help">Pierwsze zdjęcie jest okładką wystawy. Kolejne zdjęcia tworzą galerię pod opisem.</p>
+        <p className="admin-help">Pierwsze zdjęcie jest okładką wystawy. Kolejne zdjęcia tworzą galerię pod opisem. Kolejność zapisanych zdjęć zmienisz strzałkami ↑ ↓.</p>
       </form>
     </div>}
     {section === "exhibitions" && !editingExhibition && <p className="admin-help">Aby dodać tłumaczenia, zapisz wystawę i wybierz „Edytuj”.</p>}

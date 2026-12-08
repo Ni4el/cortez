@@ -70,6 +70,7 @@ export default async function HomePage() {
       </section>
 
       <section className="landing-section landing-about" id="o-autorze">
+        <p className="eyebrow landing-about-eyebrow">{m.artist}</p>
         <div className="landing-about-image">
           <Image
             src="/media/zbigniew_cortez_zajac.webp"
@@ -80,7 +81,6 @@ export default async function HomePage() {
           />
         </div>
         <div className="landing-about-content">
-          <p className="eyebrow">{m.artist}</p>
           <h2>{m.about}</h2>
           <p>{m.aboutLead}</p>
           <div className="landing-about-actions">
@@ -94,8 +94,25 @@ export default async function HomePage() {
         <LandingLink className="button" href="/certyfikacja">{m.certificationInfo} <span aria-hidden="true">→</span></LandingLink>
       </section>}
 
-      {sectionVisibility.order && <section className="landing-section landing-order" id="zamow">
-        <p className="eyebrow">{m.individualProjects}</p><h2>{m.order}</h2><p>{m.orderLead}</p><LandingLink className="button" href="/zamow">{m.orderInfo}</LandingLink>
+      {sectionVisibility.order && <section className="landing-section landing-about" id="zamow">
+        <div className="landing-about-content">
+          <p className="eyebrow">{m.individualProjects}</p>
+          <h2>{m.order}</h2>
+          <p>{m.orderLead}</p>
+          <div className="landing-about-actions">
+            <LandingLink className="button" href="/zamow">{m.orderInfo}</LandingLink>
+          </div>
+        </div>
+        <div className="landing-about-image">
+          <Image
+            src="/media/order/autentycznosc.webp?v=20261208"
+            alt=""
+            width={750}
+            height={1000}
+            sizes="(max-width: 900px) 100vw, 50vw"
+            unoptimized
+          />
+        </div>
       </section>}
 
       <section className="landing-section landing-contact" id="kontakt">
