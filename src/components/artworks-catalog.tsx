@@ -4,10 +4,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownUp, SlidersHorizontal } from "lucide-react";
 import { ArtworkCard } from "@/components/artwork-card";
 import { useLocale } from "@/components/locale-provider";
-import { artworkHasAllTags, availabilityLabels, getArtworkOrientation, getArtworkSizeCategory, normalizeArtworkSize, sortArtworks, type Artwork, type ArtworkSort } from "@/lib/catalog";
+import { availabilityLabels, sortArtworks, type Artwork, type ArtworkSort } from "@/lib/catalog";
+import { artworkFilterTextKeys, emptyArtworkFilters, filterArtworks, getArtworkFilterOptions } from "@/lib/artwork-filters";
 
-const emptyFilters = { availability: "", year: "", method: "", priceMax: "", frame: "", size: "", sizeCategory: "", orientation: "", tags: [] as string[] };
-const textFilterKeys = ["availability", "year", "method", "priceMax", "frame", "size", "sizeCategory", "orientation"] as const;
 const sortOptions: { value: ArtworkSort; label: string }[] = [
   { value: "order-desc", label: "sortDefault" },
   { value: "newest", label: "sortNewest" },
@@ -17,23 +16,11 @@ const sortOptions: { value: ArtworkSort; label: string }[] = [
   { value: "price-desc", label: "sortPriceDesc" },
 ];
 
-function normalizeText(text: string) {
-  return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim();
-}
-
-function frameStatus(frame?: boolean) {
-  return frame ? "yes" : "no";
-}
-
-function uniqueValues(values: (string | undefined)[]) {
-  return Array.from(new Set(values.filter((value): value is string => Boolean(value)))).sort((a, b) => a.localeCompare(b, "pl", { numeric: true }));
-}
-
 export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[] }) {
   const { t, currency } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
-  const [filters, setFilters] = useState(emptyFilters);
+  const [filters, setFilters] = useState(emptyArtworkFilters);
   const [sort, setSort] = useState<ArtworkSort>("order-desc");
   const [restorationReady, setRestorationReady] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
@@ -50,8 +37,8 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
         if (typeof saved.searchQuery === "string") setSearchQuery(saved.searchQuery);
         if (sortOptions.some((option) => option.value === saved.sort)) setSort(saved.sort);
         if (saved.filters && typeof saved.filters === "object") {
-          const restored = { ...emptyFilters };
-          for (const key of textFilterKeys) {
+          const restored = { ...emptyArtworkFilters };
+          for (const key of artworkFilterTextKeys) {
             if (typeof saved.filters[key] === "string") restored[key] = saved.filters[key];
           }
           if (Array.isArray(saved.filters.tags)) restored.tags = saved.filters.tags.filter((tag: unknown): tag is string => typeof tag === "string");
@@ -98,28 +85,13 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
   }, [filterOpen]);
 
   const filteredArtworks = useMemo(() => {
-    const query = normalizeText(searchQuery);
-    const matching = initialArtworks.filter((artwork) => {
-      if (query && !normalizeText(artwork.title ?? "").includes(query)) return false;
-      if (filters.availability && artwork.availability !== filters.availability) return false;
-      if (filters.year && artwork.year !== filters.year) return false;
-      if (filters.method && artwork.method !== filters.method) return false;
-      if (filters.priceMax && (artwork.price == null || artwork.price > Number(filters.priceMax))) return false;
-      if (filters.frame && frameStatus(artwork.frame) !== filters.frame) return false;
-      if (filters.size && normalizeArtworkSize(artwork.size) !== filters.size) return false;
-      if (filters.sizeCategory && getArtworkSizeCategory(artwork.size) !== filters.sizeCategory) return false;
-      if (filters.orientation && getArtworkOrientation(artwork.size) !== filters.orientation) return false;
-      if (!artworkHasAllTags(artwork, filters.tags)) return false;
-      return true;
-    });
-    return sortArtworks(matching, sort);
+    return sortArtworks(filterArtworks(initialArtworks, searchQuery, filters), sort);
   }, [initialArtworks, searchQuery, filters, sort]);
 
-  const years = uniqueValues(initialArtworks.map((artwork) => artwork.year)).reverse();
-  const methods = uniqueValues(initialArtworks.map((artwork) => artwork.method));
-  const sizes = uniqueValues(initialArtworks.map((artwork) => normalizeArtworkSize(artwork.size)));
-  const tags = Array.from(new Map(initialArtworks.flatMap((artwork) => artwork.tags.map((tag) => [tag.id, tag]))).values()).sort((first, second) => first.name.localeCompare(second.name, "pl", { numeric: true }));
-  const activeFilterCount = textFilterKeys.filter((key) => Boolean(filters[key])).length + filters.tags.length;
+  const filterOptions = getArtworkFilterOptions(initialArtworks);
+  const years = [...filterOptions.years].reverse();
+  const { methods, sizes, tags } = filterOptions;
+  const activeFilterCount = artworkFilterTextKeys.filter((key) => Boolean(filters[key])).length + filters.tags.length;
 
   return (
     <>
@@ -186,7 +158,7 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
               </details>}
             </div>
             <div className="filter-actions">
-              <button type="button" className="button button-secondary" onClick={() => setFilters(emptyFilters)}>{t("clearFilters")}</button>
+              <button type="button" className="button button-secondary" onClick={() => setFilters(emptyArtworkFilters)}>{t("clearFilters")}</button>
               <button type="button" className="button" onClick={() => { setFilterOpen(false); toggleRef.current?.focus(); }}>{t("close")}</button>
             </div>
           </div>}
@@ -211,7 +183,7 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
         {filteredArtworks.map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} />)}
       </div> : <div className="catalog-empty-search" role="status">
         <p>{t("noResults")}</p>
-        <button type="button" className="button button-secondary" onClick={() => { setSearchQuery(""); setFilters(emptyFilters); }}>{t("clearSearchFilters")}</button>
+        <button type="button" className="button button-secondary" onClick={() => { setSearchQuery(""); setFilters(emptyArtworkFilters); }}>{t("clearSearchFilters")}</button>
       </div>}
     </>
   );

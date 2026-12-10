@@ -15,6 +15,14 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: "Portfolio Cortez", template: "%s | Portfolio Cortez" },
     description: messages.metaDescription,
     robots: { index: false, follow: false },
+    icons: {
+      icon: [
+        { url: "/media/favicons/favicon.ico", type: "image/x-icon", sizes: "48x48" },
+        { url: "/media/favicons/cortez-favicon-512.png", type: "image/png", sizes: "512x512" },
+      ],
+      shortcut: "/media/favicons/favicon.ico",
+      apple: [{ url: "/media/favicons/apple-touch-icon.png", type: "image/png", sizes: "180x180" }],
+    },
   };
 }
 

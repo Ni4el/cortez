@@ -1,6 +1,42 @@
 {
   "pl": {
     "title": "Usługi",
+    "documents": {
+      "title": "Dokumenty",
+      "lead": "Przed zakupem lub złożeniem zamówienia zapoznaj się z dokumentami. Znajdziesz w nich zasady sprzedaży, informacje o dostawie i płatnościach, prawie odstąpienia oraz ochronie danych.",
+      "items": [
+        {
+          "title": "Regulamin sprzedaży",
+          "description": "Zasady zawierania umowy, ceny, płatności i realizacji zamówień.",
+          "href": "/zamow/regulamin"
+        },
+        {
+          "title": "Polityka prywatności",
+          "description": "Jak przetwarzamy e-maile, dane z formularzy i korespondencję.",
+          "href": "/zamow/polityka-prywatnosci"
+        },
+        {
+          "title": "Prawo odstąpienia",
+          "description": "14 dni na odstąpienie od umowy i wyjątki dla prac na zamówienie.",
+          "href": "/zamow/regulamin#prawo-odstapienia"
+        },
+        {
+          "title": "Dostawa, płatności, zwroty i reklamacje",
+          "description": "Sposób dostawy, terminy, płatności, zwroty i reklamacje.",
+          "href": "/zamow/regulamin#dostawa"
+        },
+        {
+          "title": "Dane sprzedawcy",
+          "description": "Kim jest sprzedawca i jak się z nim skontaktować.",
+          "href": "/zamow/dane-sprzedawcy"
+        },
+        {
+          "title": "Potwierdzenie zamówienia",
+          "description": "E-mail z potwierdzeniem zamówienia jako trwały nośnik informacji.",
+          "href": "/zamow/regulamin#potwierdzenie-zamowienia"
+        }
+      ]
+    },
     "sections": [
       {
         "title": "Obraz na zamówienie",
@@ -38,6 +74,42 @@
   "en": {
     "title": "Services",
     "lead": "Commissioned painting, secure shipping, framing advice and a certificate of authenticity.",
+    "documents": {
+      "title": "Sales documents",
+      "lead": "Before buying or placing an order, please read the documents below. They set out the rules of sale, delivery and payment, the right of withdrawal and how we protect your data.",
+      "items": [
+        {
+          "title": "Terms of sale",
+          "description": "Rules for concluding the contract, prices, payments and order fulfilment.",
+          "href": "/zamow/regulamin"
+        },
+        {
+          "title": "Privacy policy",
+          "description": "How we process emails, form data and correspondence.",
+          "href": "/zamow/polityka-prywatnosci"
+        },
+        {
+          "title": "Right of withdrawal",
+          "description": "14 days to withdraw from the contract and exceptions for commissioned works.",
+          "href": "/zamow/regulamin#prawo-odstapienia"
+        },
+        {
+          "title": "Delivery, payment, returns and complaints",
+          "description": "Delivery methods, deadlines, payments, returns and complaints.",
+          "href": "/zamow/regulamin#dostawa"
+        },
+        {
+          "title": "Seller details",
+          "description": "Who the seller is and how to contact them.",
+          "href": "/zamow/dane-sprzedawcy"
+        },
+        {
+          "title": "Order confirmation",
+          "description": "The confirmation email as a durable medium.",
+          "href": "/zamow/regulamin#potwierdzenie-zamowienia"
+        }
+      ]
+    },
     "sections": [
       {
         "title": "Commissioned paintings",
@@ -75,6 +147,42 @@
   "de": {
     "title": "Leistungen",
     "lead": "Auftragsmalerei, sichere Lieferung, Rahmenberatung und Echtheitszertifikat.",
+    "documents": {
+      "title": "Verkaufsdokumente",
+      "lead": "Bitte lesen Sie vor dem Kauf oder der Bestellung die folgenden Dokumente. Sie enthalten die Verkaufsbedingungen, Informationen zu Lieferung und Zahlung, das Widerrufsrecht und den Datenschutz.",
+      "items": [
+        {
+          "title": "Verkaufsbedingungen",
+          "description": "Regeln für Vertragsabschluss, Preise, Zahlungen und Auftragsabwicklung.",
+          "href": "/zamow/regulamin"
+        },
+        {
+          "title": "Datenschutzerklärung",
+          "description": "Wie wir E-Mails, Formulardaten und Korrespondenz verarbeiten.",
+          "href": "/zamow/polityka-prywatnosci"
+        },
+        {
+          "title": "Widerrufsrecht",
+          "description": "14 Tage Widerrufsrecht und Ausnahmen für Auftragsarbeiten.",
+          "href": "/zamow/regulamin#prawo-odstapienia"
+        },
+        {
+          "title": "Lieferung, Zahlung, Rückgabe und Reklamationen",
+          "description": "Lieferwege, Fristen, Zahlungen, Rückgaben und Reklamationen.",
+          "href": "/zamow/regulamin#dostawa"
+        },
+        {
+          "title": "Angaben zum Verkäufer",
+          "description": "Wer der Verkäufer ist und wie Sie ihn erreichen.",
+          "href": "/zamow/dane-sprzedawcy"
+        },
+        {
+          "title": "Auftragsbestätigung",
+          "description": "Die Bestätigungs-E-Mail als dauerhafter Datenträger.",
+          "href": "/zamow/regulamin#potwierdzenie-zamowienia"
+        }
+      ]
+    },
     "sections": [
       {
         "title": "Bilder auf Bestellung",
@@ -112,6 +220,42 @@
   "fr": {
     "title": "Services",
     "lead": "Peinture sur commande, expédition sécurisée, conseil d'encadrement et certificat d'authenticité.",
+    "documents": {
+      "title": "Documents de vente",
+      "lead": "Avant tout achat ou commande, veuillez prendre connaissance des documents ci-dessous. Ils précisent les conditions de vente, la livraison et le paiement, le droit de rétractation ainsi que la protection des données.",
+      "items": [
+        {
+          "title": "Conditions de vente",
+          "description": "Règles de conclusion du contrat, prix, paiements et exécution des commandes.",
+          "href": "/zamow/regulamin"
+        },
+        {
+          "title": "Politique de confidentialité",
+          "description": "Comment nous traitons les e-mails, les données des formulaires et la correspondance.",
+          "href": "/zamow/polityka-prywatnosci"
+        },
+        {
+          "title": "Droit de rétractation",
+          "description": "14 jours pour se rétracter et exceptions pour les œuvres sur commande.",
+          "href": "/zamow/regulamin#prawo-odstapienia"
+        },
+        {
+          "title": "Livraison, paiement, retours et réclamations",
+          "description": "Modes de livraison, délais, paiements, retours et réclamations.",
+          "href": "/zamow/regulamin#dostawa"
+        },
+        {
+          "title": "Coordonnées du vendeur",
+          "description": "Qui est le vendeur et comment le contacter.",
+          "href": "/zamow/dane-sprzedawcy"
+        },
+        {
+          "title": "Confirmation de commande",
+          "description": "L'e-mail de confirmation comme support durable.",
+          "href": "/zamow/regulamin#potwierdzenie-zamowienia"
+        }
+      ]
+    },
     "sections": [
       {
         "title": "Tableaux sur commande",

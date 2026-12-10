@@ -9,7 +9,8 @@ import { sectionVisibility } from "@/lib/site-sections";
 const links = [
   ["/#start", "start"],
   ...(sectionVisibility.gallery ? [["/#galeria", "gallery"] as const] : []),
-  ["/#dziela", "works"], ["/#wystawy", "exhibitions"],
+  ["/#dziela", "works"],
+  ...(sectionVisibility.exhibitions ? [["/#wystawy", "exhibitions"] as const] : []),
   ["/#o-autorze", "about"],
   ...(sectionVisibility.certification ? [["/#certyfikacja", "certification"] as const] : []),
   ...(sectionVisibility.order ? [["/#zamow", "order"] as const] : []),

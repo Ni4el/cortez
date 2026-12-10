@@ -6,9 +6,20 @@ import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import { sectionVisibility } from "@/lib/site-sections";
 import orderContent from "@/i18n/order-content.json";
 
+type OrderDocument = {
+  title: string;
+  description: string;
+  href: string;
+};
+
 type OrderContent = {
   title: string;
   lead?: string;
+  documents?: {
+    title: string;
+    lead?: string;
+    items: OrderDocument[];
+  };
   sections: { title: string; paragraphs: string[] }[];
 };
 
@@ -59,6 +70,25 @@ export default async function OrderPage() {
           );
         })}
       </div>
+      {content.documents ? (
+        <section className="order-documents" aria-labelledby="order-documents-title">
+          <div className="order-documents-heading">
+            <h2 id="order-documents-title">{content.documents.title}</h2>
+            {content.documents.lead ? <p>{content.documents.lead}</p> : null}
+          </div>
+          <ul className="order-document-list">
+            {content.documents.items.map((item) => (
+              <li key={item.href}>
+                <Link className="order-document-link" href={item.href}>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                  <span>{m.details}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </article>
   );
 }

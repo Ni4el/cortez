@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
 import { getPublicExhibitions } from "@/lib/catalog.server";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
+import { sectionVisibility } from "@/lib/site-sections";
 
 export const generateMetadata = () => getLocalizedMetadata("exhibitions");
 export const dynamic = "force-dynamic";
@@ -13,6 +15,7 @@ function formatDate(locale: string, date?: string) {
 }
 
 export default async function ExhibitionsPage() {
+  if (!sectionVisibility.exhibitions) notFound();
   const exhibitions = await getPublicExhibitions();
   const { messages: m, language } = await getRequestPreferences();
 

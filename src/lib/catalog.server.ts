@@ -1,7 +1,8 @@
 import { unstable_cache } from "next/cache";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { getRequestPreferences } from "@/lib/i18n.server";
-import type { Artwork, Exhibition, MediaAsset } from "@/lib/catalog";
+import type { Artwork, Exhibition, MediaAsset, Room, RoomHotspot } from "@/lib/catalog";
+import { parseHotspotPoints } from "@/lib/room-hotspots";
 
 function throwIfError(error: { message: string } | null, action: string): void {
   if (error) throw new Error(`Supabase: ${action}: ${error.message}`);
@@ -104,6 +105,103 @@ export async function getPublicArtworks(): Promise<Artwork[]> {
 
 export async function getPublicArtwork(slug: string): Promise<Artwork | undefined> {
   return (await getPublicArtworks()).find((artwork) => artwork.slug === slug);
+}
+
+async function loadPublicRooms(): Promise<Room[]> {
+  const supabase = createPublicSupabaseClient();
+  const { data: records, error } = await supabase
+    .from("rooms")
+    .select("*")
+    .eq("is_published", true)
+    .order("sort_order")
+    .order("slug");
+  throwIfError(error, "nie udało się pobrać pomieszczeń galerii");
+  if (!records?.length) return [];
+
+  const roomIds = records.map((room) => room.id);
+  const [mediaResult, hotspotsResult, artworks] = await Promise.all([
+    supabase.from("media_assets").select("*").in("room_id", roomIds).eq("role", "room_image").eq("is_public", true),
+    supabase.from("room_hotspots").select("*").in("room_id", roomIds),
+    getPublicArtworks(),
+  ]);
+  throwIfError(mediaResult.error, "nie udało się pobrać zdjęć pomieszczeń");
+  throwIfError(hotspotsResult.error, "nie udało się pobrać punktów nawigacyjnych galerii");
+
+  const roomsWithImages = new Set((mediaResult.data ?? []).map((asset) => asset.room_id).filter((id): id is string => Boolean(id)));
+  const publicRoomsById = new Map(records.filter((room) => roomsWithImages.has(room.id)).map((room) => [room.id, room]));
+  const artworksById = new Map(artworks.map((artwork) => [artwork.id, artwork]));
+
+  return records.flatMap((record) => {
+    const imageAsset = mediaResult.data?.find((asset) => asset.room_id === record.id);
+    if (!imageAsset) return [];
+    const { data: publicUrl } = supabase.storage.from(imageAsset.storage_bucket).getPublicUrl(imageAsset.storage_path);
+    const image: MediaAsset = {
+      src: publicUrl.publicUrl,
+      alt: imageAsset.alt_text || record.label || record.slug,
+      width: imageAsset.width || 1200,
+      height: imageAsset.height || 800,
+    };
+
+    const roomHotspots = (hotspotsResult.data ?? [])
+      .filter((hotspot) => hotspot.room_id === record.id)
+      .flatMap((hotspot): RoomHotspot[] => {
+        const points = parseHotspotPoints(hotspot.points);
+        if (!points) return [];
+
+        if (hotspot.kind === "artwork" && hotspot.artwork_id) {
+          const artwork = artworksById.get(hotspot.artwork_id);
+          if (!artwork) return [];
+          return [{
+            id: hotspot.id,
+            type: "artwork",
+            points,
+            label: hotspot.accessible_label,
+            artworkId: artwork.id,
+            artworkSlug: artwork.slug,
+          }];
+        }
+
+        if (hotspot.kind === "room" && hotspot.target_room_id) {
+          const targetRoom = publicRoomsById.get(hotspot.target_room_id);
+          if (!targetRoom) return [];
+          return [{
+            id: hotspot.id,
+            type: "room",
+            points,
+            label: hotspot.accessible_label,
+            targetRoomId: targetRoom.id,
+            targetRoomSlug: targetRoom.slug,
+          }];
+        }
+
+        return [];
+      });
+
+    const room: Room = {
+      id: record.id,
+      slug: record.slug,
+      label: record.label ?? undefined,
+      image,
+      isPublished: record.is_published,
+      parentRoomId: record.parent_room_id ?? undefined,
+      parentRoomSlug: records.find((candidate) => candidate.id === record.parent_room_id)?.slug,
+      isPrimary: record.is_primary,
+      hotspots: roomHotspots,
+    };
+    return [room];
+  });
+}
+
+export async function getPublicRooms(): Promise<Room[]> {
+  return (await loadPublicRooms()).filter((room) => room.isPrimary);
+}
+
+export async function getPublicRoom(slug: string): Promise<Room | undefined> {
+  return (await loadPublicRooms()).find((room) => room.slug === slug);
+}
+
+export async function getPublicRoomById(id: string): Promise<Room | undefined> {
+  return (await loadPublicRooms()).find((room) => room.id === id);
 }
 
 export async function getLandingFeaturedArtworks(artworks?: Artwork[]): Promise<Artwork[]> {

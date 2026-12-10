@@ -39,7 +39,7 @@ export default async function HomePage() {
           <p className="lede">{m.heroLead}</p>
           <div className="button-row">
             <Link className="button" href="#dziela">{m.seeWorks}</Link>
-            <Link className="button button-secondary" href="#wystawy">{m.exploreExhibitions}</Link>
+            {sectionVisibility.exhibitions && <Link className="button button-secondary" href="#wystawy">{m.exploreExhibitions}</Link>}
           </div>
         </div>
       </section>
@@ -64,10 +64,10 @@ export default async function HomePage() {
         ) : <p className="lede">{m.catalogPreparing}</p>}
       </section>
 
-      <section className="landing-section landing-panel" id="wystawy">
+      {sectionVisibility.exhibitions && <section className="landing-section landing-panel" id="wystawy">
         <div><p className="eyebrow">{m.artMeetings}</p><h2>{m.exhibitions}</h2><p>{m.exhibitionsLead}</p></div>
         <LandingLink className="button" href="/wystawy">{m.exploreExhibitions} <span aria-hidden="true">→</span></LandingLink>
-      </section>
+      </section>}
 
       <section className="landing-section landing-about" id="o-autorze">
         <p className="eyebrow landing-about-eyebrow">{m.artist}</p>
@@ -103,7 +103,7 @@ export default async function HomePage() {
             <LandingLink className="button" href="/zamow">{m.orderInfo}</LandingLink>
           </div>
         </div>
-        <div className="landing-about-image">
+        <div className="landing-about-image landing-order-image">
           <Image
             src="/media/order/autentycznosc.webp?v=20261208"
             alt=""

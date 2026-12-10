@@ -1,3 +1,5 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
 export type Database = {
   public: {
     Tables: {
@@ -142,8 +144,8 @@ export type Database = {
         Relationships: [];
       };
       room_hotspots: {
-        Row: { id: string; room_id: string; kind: "artwork" | "room"; x: number; y: number; width: number; height: number; accessible_label: string; artwork_id: string | null; target_room_id: string | null; created_at: string };
-        Insert: Partial<Database["public"]["Tables"]["room_hotspots"]["Row"]> & { room_id: string; kind: "artwork" | "room"; x: number; y: number; width: number; height: number; accessible_label: string };
+        Row: { id: string; room_id: string; kind: "artwork" | "room"; points: Json; accessible_label: string; artwork_id: string | null; target_room_id: string | null; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["room_hotspots"]["Row"]> & { room_id: string; kind: "artwork" | "room"; points: Json; accessible_label: string };
         Update: Partial<Database["public"]["Tables"]["room_hotspots"]["Row"]>;
         Relationships: [];
       };

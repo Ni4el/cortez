@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ExhibitionGallery } from "@/components/exhibition-gallery";
 import { getPublicExhibition } from "@/lib/catalog.server";
 import { getRequestPreferences } from "@/lib/i18n.server";
+import { sectionVisibility } from "@/lib/site-sections";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ function formatDate(locale: string, date?: string) {
 }
 
 export default async function ExhibitionDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  if (!sectionVisibility.exhibitions) notFound();
   const { slug } = await params;
   const exhibition = await getPublicExhibition(slug);
   const { messages: m, language } = await getRequestPreferences();

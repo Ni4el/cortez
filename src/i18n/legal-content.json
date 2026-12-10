@@ -1,0 +1,259 @@
+{
+  "ui": {
+    "pl": {
+      "back": "Wróć do zamówień",
+      "updated": "Ostatnia aktualizacja: 10 grudnia 2026",
+      "bindingNote": "",
+      "pending": "Przed uruchomieniem sprzedaży uzupełnij adres sprzedawcy w pliku src/lib/order-config.ts.",
+      "pendingValue": "do uzupełnienia przed uruchomieniem sprzedaży",
+      "termsTitle": "Regulamin sprzedaży",
+      "privacyTitle": "Polityka prywatności",
+      "sellerTitle": "Dane sprzedawcy"
+    },
+    "en": {
+      "back": "Back to orders",
+      "updated": "Last updated: 10 December 2026",
+      "bindingNote": "The Polish version of this document is the legally binding version.",
+      "pending": "Before sales launch, complete the seller's address in src/lib/order-config.ts.",
+      "pendingValue": "to be completed before sales launch",
+      "termsTitle": "Terms of sale",
+      "privacyTitle": "Privacy policy",
+      "sellerTitle": "Seller details"
+    },
+    "de": {
+      "back": "Zurück zu den Aufträgen",
+      "updated": "Letzte Aktualisierung: 10. Dezember 2026",
+      "bindingNote": "Die polnische Fassung dieses Dokuments ist rechtlich verbindlich.",
+      "pending": "Vor dem Verkaufsstart ist die Anschrift des Verkäufers in src/lib/order-config.ts zu ergänzen.",
+      "pendingValue": "vor dem Verkaufsstart zu ergänzen",
+      "termsTitle": "Verkaufsbedingungen",
+      "privacyTitle": "Datenschutzerklärung",
+      "sellerTitle": "Angaben zum Verkäufer"
+    },
+    "fr": {
+      "back": "Retour aux commandes",
+      "updated": "Dernière mise à jour : 10 décembre 2026",
+      "bindingNote": "La version polonaise de ce document est la version juridiquement contraignante.",
+      "pending": "Avant le lancement des ventes, complétez l'adresse du vendeur dans src/lib/order-config.ts.",
+      "pendingValue": "à compléter avant le lancement des ventes",
+      "termsTitle": "Conditions de vente",
+      "privacyTitle": "Politique de confidentialité",
+      "sellerTitle": "Coordonnées du vendeur"
+    }
+  },
+  "documents": {
+    "pl": {
+      "terms": {
+        "title": "Regulamin sprzedaży",
+        "intro": "Niniejszy regulamin określa zasady sprzedaży dzieł sztuki oferowanych za pośrednictwem serwisu cortez-malarz.pl, w tym obrazów dostępnych w katalogu oraz prac wykonywanych na indywidualne zamówienie. Sprzedawcą jest {{sellerName}}. Dane kontaktowe i rejestrowe znajdują się w dokumencie „Dane sprzedawcy”.",
+        "sections": [
+          {
+            "id": "postanowienia-ogolne",
+            "title": "Postanowienia ogólne",
+            "paragraphs": [
+              "Regulamin stosuje się do umów sprzedaży zawieranych z konsumentami oraz, w zakresie nieuregulowanym odrębnie, z przedsiębiorcami.",
+              "Konsumentem jest osoba fizyczna dokonująca zakupu w celu niezwiązanym bezpośrednio z jej działalnością gospodarczą lub zawodową.",
+              "Kontakt ze sprzedawcą jest możliwy pod adresem e-mail {{email}} oraz pod adresem wskazanym w dokumencie „Dane sprzedawcy”."
+            ]
+          },
+          {
+            "id": "zakres-oferty",
+            "title": "Zakres oferty",
+            "paragraphs": [
+              "Przedmiotem sprzedaży są oryginalne dzieła sztuki, w szczególności obrazy, a także prace wykonywane na indywidualne zamówienie.",
+              "Podstawowe informacje o dziele, takie jak tytuł, technika, wymiary, rok powstania i cena, jeśli została podana, publikowane są w katalogu. Cena może być wyrażona w złotych polskich lub w innej walucie wybranej w serwisie.",
+              "Dostępność dzieła oznaczana jest statusem. Dzieło zarezerwowane lub sprzedane nie jest dostępne do zakupu, chyba że strony ustalą inaczej.",
+              "Informacje o planowanym terminie realizacji pracy na zamówienie są ustalane indywidualnie przed zawarciem umowy."
+            ]
+          },
+          {
+            "id": "skladanie-zamowienia",
+            "title": "Składanie zamówienia",
+            "paragraphs": [
+              "Zamówienie można złożyć za pomocą formularza dostępnego na stronie dzieła albo e-mailem. Przed wysłaniem zamówienia klient potwierdza swoje dane oraz zapoznanie się z niniejszym regulaminem i polityką prywatności.",
+              "Złożenie zamówienia stanowi ofertę zawarcia umowy. Umowa zostaje zawarta z chwilą potwierdzenia przyjęcia zamówienia przez sprzedawcę, przesłanego na adres e-mail podany przez klienta.",
+              "Rezerwacja dzieła jest ważna przez {{reservationDays}} dni, chyba że strony ustalą inny termin. Po upływie rezerwacji dzieło może wrócić do sprzedaży."
+            ]
+          },
+          {
+            "id": "cena-i-platnosc",
+            "title": "Cena i płatność",
+            "paragraphs": [
+              "Cena wskazana przy dziele jest ceną brutto, chyba że oznaczono inaczej. Koszty dostawy oraz ewentualne dodatkowe koszty, na przykład oprawy, są potwierdzane przed realizacją zamówienia.",
+              "Płatność następuje przelewem bankowym na rachunek wskazany w potwierdzeniu zamówienia. W tytule przelewu należy podać numer zamówienia lub tytuł dzieła.",
+              "Zamówienie jest realizowane po zaksięgowaniu płatności, chyba że strony ustalą inny tryb. Potwierdzenie przyjęcia zamówienia nie jest potwierdzeniem zapłaty."
+            ]
+          },
+          {
+            "id": "dostawa",
+            "title": "Dostawa",
+            "paragraphs": [
+              "Sposób, koszt i przewidywany termin dostawy są ustalane indywidualnie i potwierdzane w wiadomości e-mail. Sprzedawca realizuje dostawy na terenie Polski oraz za granicę.",
+              "Obraz jest starannie zabezpieczony na czas transportu. Do przesyłki dołączany jest certyfikat autentyczności.",
+              "Na życzenie klienta możliwy jest demontaż blejtramu i wysyłka obrazu z płótnem zwiniętym w rulon. W przypadku prac oprawionych możliwa jest wysyłka w ramie albo z ramą zdemontowaną.",
+              "Klient powinien sprawdzić stan przesyłki przy odbiorze. Widoczne uszkodzenia należy zgłosić przewoźnikowi oraz sprzedawcy."
+            ]
+          },
+          {
+            "id": "potwierdzenie-zamowienia",
+            "title": "Potwierdzenie zamówienia na trwałym nośniku",
+            "paragraphs": [
+              "Po zawarciu umowy sprzedawca przesyła klientowi na wskazany adres e-mail potwierdzenie zamówienia. Potwierdzenie zawiera co najmniej: dane sprzedawcy, opis dzieła, cenę, koszty dostawy, sposób i termin płatności, przewidywany termin dostawy, informację o prawie odstąpienia lub jego braku oraz zasady reklamacji.",
+              "Wiadomość e-mail, którą można zachować i odtworzyć w niezmienionej formie, jest traktowana jako trwały nośnik informacji. Klient powinien zachować potwierdzenie zamówienia.",
+              "Jeżeli po zawarciu umowy zmianie ulegną istotne warunki zamówienia, sprzedawca potwierdza je ponownie w wiadomości e-mail."
+            ]
+          },
+          {
+            "id": "prawo-odstapienia",
+            "title": "Prawo odstąpienia od umowy",
+            "paragraphs": [
+              "Konsument ma prawo odstąpić od umowy sprzedaży w terminie 14 dni od dnia dostarczenia dzieła, bez podawania przyczyny i bez ponoszenia kosztów innych niż wskazane w regulaminie.",
+              "Oświadczenie o odstąpieniu można złożyć e-mailem na adres {{email}} albo pisemnie na adres sprzedawcy. Można użyć wzoru formularza odstąpienia, jednak nie jest to obowiązkowe.",
+              "Konsument zwraca dzieło w terminie 14 dni od dnia złożenia oświadczenia o odstąpieniu. Bezpośredni koszt zwrotu ponosi konsument. Sprzedawca zwraca otrzymaną płatność, w tym koszt dostawy w zakresie wymaganym przez prawo, w terminie 14 dni od otrzymania oświadczenia lub dowodu zwrotu dzieła.",
+              "Prawo odstąpienia nie przysługuje w przypadkach wskazanych w art. 38 ustawy o prawach konsumenta, w szczególności w odniesieniu do przedmiotów nieprefabrykowanych, wyprodukowanych według specyfikacji konsumenta, takich jak obraz namalowany na indywidualne zamówienie. Informacja o wyłączeniu jest przekazywana przed zawarciem umowy."
+            ]
+          },
+          {
+            "id": "zwroty-i-reklamacje",
+            "title": "Zwroty i reklamacje",
+            "paragraphs": [
+              "Reklamacje dotyczące uszkodzenia, wad dzieła lub niezgodności z opisem można zgłaszać e-mailem na adres {{email}}. Zgłoszenie powinno zawierać numer zamówienia, opis problemu oraz, jeśli to możliwe, zdjęcia.",
+              "Sprzedawca rozpatruje reklamację w terminie 14 dni od jej otrzymania i informuje klienta o sposobie jej załatwienia.",
+              "Konsumentowi przysługują uprawnienia z tytułu niezgodności towaru z umową przez 2 lata od dostarczenia dzieła. W zależności od charakteru wady konsument może żądać naprawy, wymiany, obniżenia ceny albo odstąpić od umowy zgodnie z przepisami.",
+              "Zwracane dzieło należy odpowiednio zabezpieczyć, aby uniknąć uszkodzenia w transporcie."
+            ]
+          },
+          {
+            "id": "dane-osobowe",
+            "title": "Dane osobowe",
+            "paragraphs": [
+              "Zasady przetwarzania danych osobowych, w tym e-maili, danych z formularzy i korespondencji, opisuje Polityka prywatności dostępna w serwisie pod adresem /zamow/polityka-prywatnosci."
+            ]
+          },
+          {
+            "id": "postanowienia-koncowe",
+            "title": "Postanowienia końcowe",
+            "paragraphs": [
+              "W sprawach nieuregulowanych regulaminem stosuje się przepisy prawa polskiego, w szczególności Kodeksu cywilnego oraz ustawy o prawach konsumenta.",
+              "Zmiany regulaminu nie naruszają praw nabytych przez klientów przed ich wejściem w życie. Aktualna wersja regulaminu jest zawsze dostępna w serwisie.",
+              "Data ostatniej aktualizacji dokumentu: 10 grudnia 2026 r."
+            ]
+          }
+        ]
+      },
+      "privacy": {
+        "title": "Polityka prywatności",
+        "intro": "Niniejsza polityka opisuje, w jaki sposób przetwarzamy dane osobowe osób korzystających z serwisu cortez-malarz.pl, wysyłających wiadomości przez formularz kontaktowy, składających zamówienia lub prowadzących korespondencję ze sprzedawcą.",
+        "sections": [
+          {
+            "id": "administrator",
+            "title": "Administrator danych",
+            "paragraphs": [
+              "Administratorem danych osobowych jest {{sellerName}}, sprzedawca dzieł sztuki.",
+              "Kontakt w sprawach dotyczących danych osobowych: {{email}} oraz adres wskazany w dokumencie „Dane sprzedawcy”."
+            ]
+          },
+          {
+            "id": "zakres-danych",
+            "title": "Zakres przetwarzanych danych",
+            "paragraphs": [
+              "Przetwarzamy dane podane dobrowolnie: adres e-mail, imię i nazwisko, adres dostawy, dane potrzebne do wystawienia dokumentu sprzedaży, treść wiadomości oraz informacje o zamówionym dziele.",
+              "W ramach działania serwisu mogą być zapisywane dane techniczne, takie jak adres IP, informacje o przeglądarce i znaczniki czasu.",
+              "Formularz kontaktowy i formularz rezerwacji przekazują dane niezbędne do obsługi zapytania lub zamówienia. Nie wymagamy podania danych, które nie są potrzebne."
+            ]
+          },
+          {
+            "id": "cele-podstawy",
+            "title": "Cele i podstawy przetwarzania",
+            "paragraphs": [
+              "Dane przetwarzamy w celu: wykonania umowy lub podjęcia działań przed jej zawarciem (art. 6 ust. 1 lit. b RODO); udzielenia odpowiedzi na korespondencję i obsługi zapytań (art. 6 ust. 1 lit. f RODO); wypełnienia obowiązków podatkowych i księgowych (art. 6 ust. 1 lit. c RODO); dochodzenia lub obrony przed roszczeniami oraz zapewnienia bezpieczeństwa serwisu (art. 6 ust. 1 lit. f RODO); w zakresie, w jakim wyrazisz zgodę, na przykład na otrzymywanie informacji marketingowych (art. 6 ust. 1 lit. a RODO)."
+            ]
+          },
+          {
+            "id": "odbiorcy",
+            "title": "Odbiorcy danych",
+            "paragraphs": [
+              "Dane mogą być przekazywane podmiotom wspierającym sprzedawcę: dostawcy hostingu i infrastruktury (Cloudflare), dostawcy bazy danych (Supabase), dostawcy poczty e-mail, operatorowi płatności, jeśli zostanie wdrożony, firmom kurierskim, biuru rachunkowemu oraz dostawcom usług IT.",
+              "Dane mogą być ujawnione organom publicznym, jeśli wymagają tego przepisy prawa.",
+              "Jeżeli dane są przetwarzane poza Europejskim Obszarem Gospodarczym, odbywa się to na podstawie standardowych klauzul umownych lub innej podstawy przewidzianej w RODO."
+            ]
+          },
+          {
+            "id": "okres-przechowywania",
+            "title": "Okres przechowywania",
+            "paragraphs": [
+              "Dane związane z zamówieniem przechowujemy przez czas jego realizacji, a następnie przez okres wymagany przepisami podatkowymi i księgowymi, co najmniej 5 lat.",
+              "Korespondencję przechowujemy do czasu zakończenia sprawy i upływu terminów przedawnienia roszczeń.",
+              "Dane techniczne przechowujemy przez okres niezbędny do zapewnienia bezpieczeństwa i stabilności serwisu."
+            ]
+          },
+          {
+            "id": "prawa",
+            "title": "Twoje prawa",
+            "paragraphs": [
+              "Masz prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia, sprzeciwu wobec przetwarzania oraz cofnięcia zgody w każdej chwili, bez wpływu na zgodność z prawem wcześniejszego przetwarzania.",
+              "Możesz wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
+              "Aby skorzystać z praw, napisz na adres {{email}}. Odpowiemy bez zbędnej zwłoki, nie później niż w terminie miesiąca."
+            ]
+          },
+          {
+            "id": "cookies",
+            "title": "Pliki cookies i pamięć przeglądarki",
+            "paragraphs": [
+              "Serwis wykorzystuje niezbędne pliki cookies oraz pamięć przeglądarki, między innymi do zapamiętania języka, waluty i motywu.",
+              "Nie stosujemy marketingowych plików cookies ani profilowania, chyba że zostanie to wdrożone i opisane w odrębnym komunikacie.",
+              "Możesz zarządzać plikami cookies w ustawieniach przeglądarki. Ograniczenie niezbędnych plików cookies może wpłynąć na działanie serwisu."
+            ]
+          },
+          {
+            "id": "profilowanie",
+            "title": "Zautomatyzowane decyzje",
+            "paragraphs": [
+              "Nie podejmujemy wobec Ciebie decyzji wyłącznie w sposób zautomatyzowany, w tym nie profilujemy Cię w sposób wywołujący skutki prawne."
+            ]
+          },
+          {
+            "id": "kontakt-zmiany",
+            "title": "Kontakt i zmiany polityki",
+            "paragraphs": [
+              "W sprawach dotyczących danych osobowych skontaktuj się pod adresem {{email}}.",
+              "Polityka może być aktualizowana. Aktualna wersja jest zawsze dostępna w serwisie."
+            ]
+          }
+        ]
+      },
+      "seller": {
+        "title": "Dane sprzedawcy",
+        "intro": "Sprzedawcą dzieł oferowanych w serwisie cortez-malarz.pl jest:",
+        "sections": [
+          {
+            "id": "dane",
+            "title": "Podstawowe dane",
+            "list": [
+              "Imię i nazwisko: {{sellerName}}",
+              "Adres e-mail: {{email}}",
+              "Adres: {{sellerAddress}}",
+              "Numer rachunku bankowego: przekazywany w potwierdzeniu zamówienia"
+            ]
+          },
+          {
+            "id": "kontakt",
+            "title": "Kontakt",
+            "paragraphs": [
+              "W sprawach zamówień, dostawy, zwrotów i reklamacji kontakt jest możliwy pod adresem e-mail {{email}}.",
+              "Korespondencję można kierować również na adres wskazany powyżej."
+            ]
+          },
+          {
+            "id": "informacje-prawne",
+            "title": "Informacje prawne",
+            "paragraphs": [
+              "Sprzedawca odpowiada za zgodność dzieła z umową. Informacje o prawie odstąpienia, dostawie, płatnościach, zwrotach i reklamacjach znajdują się w Regulaminie sprzedaży.",
+              "Zasady przetwarzania danych osobowych opisuje Polityka prywatności."
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
