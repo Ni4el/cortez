@@ -177,12 +177,16 @@ async function loadPublicRooms(): Promise<Room[]> {
         return [];
       });
 
+    const assignedArtwork = record.artwork_id ? artworksById.get(record.artwork_id) : undefined;
     const room: Room = {
       id: record.id,
       slug: record.slug,
       label: record.label ?? undefined,
       image,
       isPublished: record.is_published,
+      kind: record.kind === "view" ? "view" : "room",
+      artworkSlug: assignedArtwork?.slug,
+      artworkTitle: assignedArtwork?.title,
       parentRoomId: record.parent_room_id ?? undefined,
       parentRoomSlug: records.find((candidate) => candidate.id === record.parent_room_id)?.slug,
       isPrimary: record.is_primary,

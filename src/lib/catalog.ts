@@ -78,6 +78,9 @@ export type Room = {
   label?: string;
   image: MediaAsset;
   isPublished: boolean;
+  kind: "room" | "view";
+  artworkSlug?: string;
+  artworkTitle?: string;
   parentRoomId?: string;
   parentRoomSlug?: string;
   isPrimary?: boolean;

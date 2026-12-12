@@ -19,7 +19,7 @@ type Row = Record<string, string | number | boolean | null | undefined>;
 type Artwork = Row & { id: string; slug: string; title: string | null; image_id: string | null };
 type AdminCatalogArtwork = CatalogArtwork & { raw: Artwork; publicationStatus: string };
 type Tag = Row & { id: string; name: string };
-type Room = Row & { id: string; slug: string; label: string | null; parent_room_id: string | null; is_primary: boolean };
+type Room = Row & { id: string; slug: string; label: string | null; parent_room_id: string | null; is_primary: boolean; kind: "room" | "view"; artwork_id: string | null };
 type Exhibition = Row & { id: string; slug: string; title: string };
 type Media = Row & { id: string; artwork_id: string | null; room_id: string | null; exhibition_id: string | null; storage_bucket: string; storage_path: string; role: string; width: number | null; height: number | null; alt_text: string | null; is_public: boolean };
 type Author = Row & { id: string; slug: string; name: string };
@@ -45,6 +45,7 @@ const emptyArtwork = {
   method: "Olej na płótnie", size: "", place: "", author: "", publication_status: "published", frame: "false", is_main: "false", order: "0",
 };
 const emptyRoom = { slug: "", label: "", parent_room_id: "", is_primary: false, is_published: false, sort_order: "0" };
+const emptyView = { slug: "", label: "", parent_room_id: "", artwork_id: "", is_published: false, sort_order: "0" };
 const emptyExhibition = { slug: "", title: "", venue: "", start_date: "", end_date: "", description: "", is_published: false, sort_order: "0" };
 const emptyAuthor = { slug: "", name: "" };
 
@@ -111,7 +112,6 @@ export default function AdminPage() {
   const [authors, setAuthors] = useState<Author[]>([]);
   const [editingAuthor, setEditingAuthor] = useState<Author | null>(null);
   const [authorForm, setAuthorForm] = useState<Record<string, string>>(emptyAuthor);
-  const [roomArtwork, setRoomArtwork] = useState<{ artwork_id: string; room_id: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -128,9 +128,12 @@ export default function AdminPage() {
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [roomForm, setRoomForm] = useState<Record<string, string | boolean>>(emptyRoom);
   const [roomFile, setRoomFile] = useState<File | null>(null);
+  const [galleryForm, setGalleryForm] = useState<"room" | "view">("room");
+  const [editingView, setEditingView] = useState<Room | null>(null);
+  const [viewForm, setViewForm] = useState<Record<string, string | boolean>>(emptyView);
+  const [viewFile, setViewFile] = useState<File | null>(null);
+  const [expandedRooms, setExpandedRooms] = useState<Set<string>>(new Set());
   const [hotspotRoomId, setHotspotRoomId] = useState<string | null>(null);
-  const [assignArtwork, setAssignArtwork] = useState("");
-  const [assignRoom, setAssignRoom] = useState("");
   const [editingExhibition, setEditingExhibition] = useState<Exhibition | null>(null);
   const [exhibitionForm, setExhibitionForm] = useState<Record<string, string | boolean>>(emptyExhibition);
   const [exhibitionFiles, setExhibitionFiles] = useState<File[]>([]);
@@ -246,7 +249,6 @@ export default function AdminPage() {
       supabase.from("exhibitions").select("*").order("sort_order"),
       supabase.from("media_assets").select("*"),
       supabase.from("artwork_tags").select("artwork_id,tag_id"),
-      supabase.from("room_artworks").select("artwork_id,room_id"),
       supabase.from("currencies").select("*").order("code"),
       supabase.from("artwork_prices").select("*"),
     ]);
@@ -259,10 +261,9 @@ export default function AdminPage() {
     setExhibitions((results[4].data ?? []) as Exhibition[]);
     setMedia((results[5].data ?? []) as Media[]);
     setArtworkTags((results[6].data ?? []) as { artwork_id: string; tag_id: string }[]);
-    setRoomArtwork((results[7].data ?? []) as { artwork_id: string; room_id: string }[]);
-    setCurrencies(sortCurrencies((results[8].data ?? []) as Database["public"]["Tables"]["currencies"]["Row"][]));
-    setArtworkPrices((results[9].data ?? []) as Database["public"]["Tables"]["artwork_prices"]["Row"][]);
-    setPriceDataReady(!results[8].error && !results[9].error);
+    setCurrencies(sortCurrencies((results[7].data ?? []) as Database["public"]["Tables"]["currencies"]["Row"][]));
+    setArtworkPrices((results[8].data ?? []) as Database["public"]["Tables"]["artwork_prices"]["Row"][]);
+    setPriceDataReady(!results[7].error && !results[8].error);
     if (!editingArtwork) {
       setSelectedTags([]);
       setArtworkFiles([]);
@@ -684,10 +685,45 @@ export default function AdminPage() {
     setAuthorForm(emptyAuthor);
   }
 
+  function resetRoomForm() {
+    setEditingRoom(null);
+    setRoomForm(emptyRoom);
+    setRoomFile(null);
+  }
+
+  function resetViewForm() {
+    setEditingView(null);
+    setViewForm(emptyView);
+    setViewFile(null);
+  }
+
+  function beginRoomCreation() {
+    resetViewForm();
+    setGalleryForm("room");
+    resetRoomForm();
+  }
+
+  function beginViewCreation() {
+    resetRoomForm();
+    setGalleryForm("view");
+    resetViewForm();
+  }
+
   function editRoom(room: Room) {
+    resetViewForm();
+    setGalleryForm("room");
     setEditingRoom(room);
     setRoomForm({ slug: room.slug, label: room.label ?? "", parent_room_id: room.parent_room_id ?? "", is_primary: room.is_primary, is_published: Boolean(room.is_published), sort_order: String(room.sort_order ?? 0) });
     setRoomFile(null);
+  }
+
+  function editView(view: Room) {
+    resetRoomForm();
+    setGalleryForm("view");
+    setEditingView(view);
+    setViewForm({ slug: view.slug, label: view.label ?? "", parent_room_id: view.parent_room_id ?? "", artwork_id: view.artwork_id ?? "", is_published: Boolean(view.is_published), sort_order: String(view.sort_order ?? 0) });
+    setViewFile(null);
+    if (view.parent_room_id) setExpandedRooms((current) => new Set(current).add(view.parent_room_id!));
   }
 
   async function saveRoom(event: FormEvent<HTMLFormElement>) {
@@ -698,11 +734,10 @@ export default function AdminPage() {
       const isPrimary = roomForm.is_primary === true;
       const parentId = isPrimary ? null : String(roomForm.parent_room_id || "");
       if (!slug) throw new Error("Podaj nazwę pomieszczenia.");
-      if (isPrimary && rooms.some((room) => room.is_primary && room.id !== editingRoom?.id)) throw new Error("Można utworzyć tylko jedno pomieszczenie główne.");
-      if (editingRoom?.is_primary && !isPrimary && rooms.some((room) => room.parent_room_id === editingRoom.id)) throw new Error("Najpierw przenieś lub usuń pomieszczenia podrzędne.");
+      if (editingRoom?.is_primary && !isPrimary && rooms.some((room) => room.parent_room_id === editingRoom.id)) throw new Error("Najpierw przenieś lub usuń pomieszczenia podrzędne i widoki.");
       if (!isPrimary && !parentId) throw new Error("Wybierz pomieszczenie główne dla tej sali.");
       let roomId = editingRoom?.id;
-      const payload = { slug, label: String(roomForm.label || slug), parent_room_id: parentId || null, is_primary: isPrimary, is_published: roomForm.is_published === true, sort_order: Number(roomForm.sort_order || 0) };
+      const payload = { slug, label: String(roomForm.label || slug), parent_room_id: parentId || null, is_primary: isPrimary, kind: "room" as const, artwork_id: null, is_published: roomForm.is_published === true, sort_order: Number(roomForm.sort_order || 0) };
       if (roomId) { const { error: saveError } = await supabase.from("rooms").update(payload).eq("id", roomId); if (saveError) throw saveError; }
         else { const { data, error: saveError } = await supabase.from("rooms").insert(payload).select("id").single(); if (saveError) throw saveError; roomId = String(data.id); }
       if (roomFile && roomId) {
@@ -712,40 +747,55 @@ export default function AdminPage() {
         if (existing) { const { error: saveError } = await supabase.from("media_assets").update(imagePayload).eq("id", existing.id); if (saveError) throw saveError; await deleteFiles([existing]); }
         else { const { error: saveError } = await supabase.from("media_assets").insert(imagePayload); if (saveError) throw saveError; }
       }
-      setNotice("Pomieszczenie zapisano."); setEditingRoom(null); setRoomForm(emptyRoom); await verifyAndLoad();
+      if (parentId) setExpandedRooms((current) => new Set(current).add(parentId));
+      setNotice("Pomieszczenie zapisano."); resetRoomForm(); await verifyAndLoad();
     } catch (cause) { setError(messageFrom(cause as { message?: string }, "Nie udało się zapisać pomieszczenia.")); }
     finally { setBusy(false); }
   }
 
+  async function saveView(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); clearMessages(); setBusy(true);
+    if (!supabase) { setBusy(false); return; }
+    try {
+      const slug = slugify(String(viewForm.slug || viewForm.label));
+      const label = String(viewForm.label || "").trim();
+      const parentId = String(viewForm.parent_room_id || "");
+      if (!slug || !label) throw new Error("Uzupełnij nazwę widoku.");
+      if (!parentId) throw new Error("Wybierz pomieszczenie nadrzędne.");
+      let viewId = editingView?.id;
+      const payload = {
+        slug,
+        label,
+        parent_room_id: parentId,
+        is_primary: false,
+        kind: "view" as const,
+        artwork_id: String(viewForm.artwork_id || "") || null,
+        is_published: viewForm.is_published === true,
+        sort_order: Number(viewForm.sort_order || 0),
+      };
+      if (viewId) { const { error: saveError } = await supabase.from("rooms").update(payload).eq("id", viewId); if (saveError) throw saveError; }
+        else { const { data, error: saveError } = await supabase.from("rooms").insert(payload).select("id").single(); if (saveError) throw saveError; viewId = String(data.id); }
+      if (viewFile && viewId) {
+        const existing = media.find((asset) => asset.room_id === viewId && asset.role === "room_image");
+        const uploaded = await upload(viewFile, `rooms/${viewId}`);
+        const imagePayload = { storage_bucket: "portfolio", storage_path: uploaded.storagePath, role: "room_image", mime_type: viewFile.type, width: uploaded.width, height: uploaded.height, byte_size: viewFile.size, alt_text: label, is_public: true, artwork_id: null, room_id: viewId, exhibition_id: null };
+        if (existing) { const { error: saveError } = await supabase.from("media_assets").update(imagePayload).eq("id", existing.id); if (saveError) throw saveError; await deleteFiles([existing]); }
+        else { const { error: saveError } = await supabase.from("media_assets").insert(imagePayload); if (saveError) throw saveError; }
+      }
+      setExpandedRooms((current) => new Set(current).add(parentId));
+      setNotice("Widok zapisano."); resetViewForm(); await verifyAndLoad();
+    } catch (cause) { setError(messageFrom(cause as { message?: string }, "Nie udało się zapisać widoku.")); }
+    finally { setBusy(false); }
+  }
+
   async function removeRoom(room: Room) {
-    if (!supabase || !window.confirm(`Usunąć pomieszczenie „${room.label || room.slug}”?`)) return;
+    if (!supabase || !window.confirm(`Usunąć ${room.kind === "view" ? "widok" : "pomieszczenie"} „${room.label || room.slug}”?`)) return;
     const children = rooms.filter((candidate) => candidate.parent_room_id === room.id);
-    if (children.length) { setError("Najpierw usuń lub przenieś pomieszczenia podrzędne."); return; }
+    if (children.length) { setError("Najpierw usuń lub przenieś pomieszczenia podrzędne i widoki."); return; }
     const assets = media.filter((asset) => asset.room_id === room.id);
     const result = await supabase.from("rooms").delete().eq("id", room.id);
     if (result.error) setError(result.error.message);
-    else { try { await deleteFiles(assets); setNotice("Pomieszczenie usunięto."); } catch (cause) { setError(messageFrom(cause as { message?: string }, "Pomieszczenie usunięto, ale część plików pozostała w Storage.")); } await verifyAndLoad(); }
-  }
-
-  async function saveRoomArtwork(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); clearMessages();
-    if (!supabase || !assignArtwork || !assignRoom) { setError("Wybierz dzieło i pomieszczenie podrzędne."); return; }
-    const existing = roomArtwork.find((link) => link.artwork_id === assignArtwork);
-    if (existing && existing.room_id !== assignRoom) {
-      const current = rooms.find((room) => room.id === existing.room_id);
-      setError(`To dzieło jest już przypisane do „${current?.label || current?.slug || "innego pomieszczenia"}”. Usuń to przypisanie przed zmianą sali.`);
-      return;
-    }
-    const result = existing
-      ? await supabase.from("room_artworks").update({ room_id: assignRoom }).eq("artwork_id", assignArtwork)
-      : await supabase.from("room_artworks").insert({ artwork_id: assignArtwork, room_id: assignRoom });
-    if (result.error) setError(result.error.message); else { setNotice("Dzieło przypisano do pomieszczenia."); await verifyAndLoad(); }
-  }
-
-  async function unassignArtwork(artworkId: string) {
-    if (!supabase) return;
-    const result = await supabase.from("room_artworks").delete().eq("artwork_id", artworkId);
-    if (result.error) setError(result.error.message); else { setNotice("Usunięto przypisanie dzieła do sali."); await verifyAndLoad(); }
+    else { try { await deleteFiles(assets); setNotice(room.kind === "view" ? "Widok usunięto." : "Pomieszczenie usunięto."); } catch (cause) { setError(messageFrom(cause as { message?: string }, "Pozycję usunięto, ale część plików pozostała w Storage.")); } await verifyAndLoad(); }
   }
 
   function editExhibition(exhibition: Exhibition) {
@@ -1065,31 +1115,126 @@ export default function AdminPage() {
     {section === "tags" && <div className="admin-columns"><div><h2>Tagi</h2><div className="admin-list">{tags.map((tag) => <article className="admin-row" key={tag.id}><strong>{tag.name}</strong><button className="admin-button" type="button" onClick={() => { setEditingTag(tag); setTagName(tag.name); }}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeTag(tag)}>Usuń</button></article>)}{!tags.length && <p>Brak tagów.</p>}</div></div><form className="admin-form admin-editor" onSubmit={saveTag}><h2>{editingTag ? "Edycja tagu" : "Nowy tag"}</h2><label className="admin-field">Nazwa<input required value={tagName} onChange={(event) => setTagName(event.target.value)} /></label><div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz tag</button>{editingTag && <button className="admin-button" type="button" onClick={() => { setEditingTag(null); setTagName(""); }}>Anuluj</button>}</div><p className="admin-help">Tag może być współdzielony przez wiele dzieł. Usunięcie odłącza go od wszystkich dzieł.</p></form></div>}
     {section === "authors" && <div className="admin-columns"><div><h2>Autorzy</h2><div className="admin-list">{authors.map((author) => <article className="admin-row" key={author.id}><strong>{author.name}</strong><small>{author.slug}</small><button className="admin-button" type="button" onClick={() => { setEditingAuthor(author); setAuthorForm({ slug: author.slug, name: author.name }); }}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeAuthor(author)}>Usuń</button></article>)}{!authors.length && <p>Brak autorów.</p>}</div></div><form className="admin-form admin-editor" onSubmit={saveAuthor}><h2>{editingAuthor ? "Edycja autora" : "Nowy autor"}</h2><label className="admin-field">Nazwa<input required value={authorForm.name} onChange={(event) => setAuthorForm({ ...authorForm, name: event.target.value })} /></label><label className="admin-field">Slug<input value={authorForm.slug} onChange={(event) => setAuthorForm({ ...authorForm, slug: event.target.value })} placeholder="tworzy-się-z-nazwy" /></label><div className="admin-form-actions"><button className="button" disabled={busy}>{busy ? "Zapisuję…" : "Zapisz autora"}</button>{editingAuthor && <button className="admin-button" type="button" onClick={resetAuthorForm}>Anuluj</button>}</div><p className="admin-help">Autor może być przypisany do wielu dzieł. Usunięcie autora ustawia autora dzieła na pustego.</p></form></div>}
 
-    {section === "gallery" && <div className="admin-columns"><div><div className="admin-section-title"><h2>Pomieszczenia</h2><button className="admin-button" type="button" onClick={() => { setEditingRoom(null); setRoomForm(emptyRoom); }}>+ Dodaj pomieszczenie</button></div><div className="admin-list">{rooms.map((room) => { const image = media.find((asset) => asset.room_id === room.id && asset.role === "room_image"); const src = image ? supabase?.storage.from(image.storage_bucket).getPublicUrl(image.storage_path).data.publicUrl : null; return <article className="admin-row" key={room.id}>{src && <Image src={src} alt="" width={64} height={64} unoptimized />}<div><strong>{room.label || room.slug}{room.is_primary ? " · główne" : ""}</strong><small>{room.parent_room_id ? `Podrzędne: ${rooms.find((r) => r.id === room.parent_room_id)?.label || "pomieszczenie główne"}` : "Pomieszczenie główne"}</small></div><button className="admin-button" type="button" onClick={() => editRoom(room)}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeRoom(room)}>Usuń</button></article>; })}{!rooms.length && <p>Utwórz pomieszczenie główne, a następnie dodaj do niego sale.</p>}</div>
-      <form className="admin-form admin-inline-form" onSubmit={saveRoomArtwork}><h2>Przypisanie katalogowe dzieła do sali</h2><p className="admin-help">To przypisanie porządkuje katalog. Nie tworzy hotspotu — kliknięcia na grafice ustawiasz w sekcji poniżej.</p><label className="admin-field">Dzieło<select required value={assignArtwork} onChange={(event) => setAssignArtwork(event.target.value)}><option value="">Wybierz dzieło</option>{artworks.map((artwork) => <option key={artwork.id} value={artwork.id}>{artwork.title || artwork.slug}</option>)}</select></label><label className="admin-field">Pomieszczenie podrzędne<select required value={assignRoom} onChange={(event) => setAssignRoom(event.target.value)}><option value="">Wybierz salę</option>{rooms.filter((room) => Boolean(room.parent_room_id)).map((room) => <option key={room.id} value={room.id}>{room.label || room.slug}</option>)}</select></label><button className="button">Przypisz dzieło</button><div className="admin-list">{roomArtwork.map((link) => { const work = artworks.find((a) => a.id === link.artwork_id); const room = rooms.find((r) => r.id === link.room_id); return <article className="admin-row" key={link.artwork_id}><span>{work?.title || work?.slug} → {room?.label || room?.slug}</span><button className="admin-button admin-danger" type="button" onClick={() => void unassignArtwork(link.artwork_id)}>Odłącz</button></article>; })}</div></form></div>
-      <form className="admin-form admin-editor" onSubmit={saveRoom}><h2>{editingRoom ? "Edycja pomieszczenia" : "Nowe pomieszczenie"}</h2><ImageField id="room-image" current={editingRoom ? (() => { const item = media.find((entry) => entry.room_id === editingRoom.id && entry.role === "room_image"); return item ? supabase?.storage.from(item.storage_bucket).getPublicUrl(item.storage_path).data.publicUrl : undefined; })() : undefined} onChange={(files) => setRoomFile(files[0] ?? null)} /><label className="admin-field">Nazwa<input required value={String(roomForm.label)} onChange={(event) => setRoomForm({ ...roomForm, label: event.target.value, slug: roomForm.slug || slugify(event.target.value) })} /></label><label className="admin-field">Slug<input value={String(roomForm.slug)} onChange={(event) => setRoomForm({ ...roomForm, slug: event.target.value })} /></label><label className="admin-check"><input type="checkbox" checked={roomForm.is_primary === true} onChange={(event) => setRoomForm({ ...roomForm, is_primary: event.target.checked, parent_room_id: "" })} /> Pomieszczenie główne</label>{roomForm.is_primary !== true && <label className="admin-field">Nadrzędne pomieszczenie<select required value={String(roomForm.parent_room_id)} onChange={(event) => setRoomForm({ ...roomForm, parent_room_id: event.target.value })}><option value="">Wybierz główne</option>{rooms.filter((room) => room.is_primary && room.id !== editingRoom?.id).map((room) => <option value={room.id} key={room.id}>{room.label || room.slug}</option>)}</select></label>}<label className="admin-field">Kolejność<input type="number" value={String(roomForm.sort_order)} onChange={(event) => setRoomForm({ ...roomForm, sort_order: event.target.value })} /></label><label className="admin-check"><input type="checkbox" checked={roomForm.is_published === true} onChange={(event) => setRoomForm({ ...roomForm, is_published: event.target.checked })} /> Opublikowane</label><div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz pomieszczenie</button>{editingRoom && <button type="button" className="admin-button" onClick={() => { setEditingRoom(null); setRoomForm(emptyRoom); }}>Anuluj</button>}</div></form></div>}
+    {section === "gallery" && (() => {
+      const sortRooms = (a: Room, b: Room) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0) || String(a.label || a.slug).localeCompare(String(b.label || b.slug), "pl");
+      const primaryRooms = rooms.filter((room) => room.is_primary && room.kind !== "view").sort(sortRooms);
+      const childrenOf = (id: string) => rooms.filter((room) => room.parent_room_id === id).sort(sortRooms);
+      const roomImageSrc = (roomId: string) => {
+        const image = media.find((asset) => asset.room_id === roomId && asset.role === "room_image");
+        return image ? supabase?.storage.from(image.storage_bucket).getPublicUrl(image.storage_path).data.publicUrl ?? null : null;
+      };
+      const toggleRoom = (id: string) => setExpandedRooms((current) => {
+        const next = new Set(current);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+      });
+      const renderRoomRow = (room: Room) => {
+        const children = childrenOf(room.id);
+        const hasChildren = children.length > 0;
+        const isView = room.kind === "view";
+        const src = roomImageSrc(room.id);
+        const assignedArtwork = room.artwork_id ? artworks.find((artwork) => artwork.id === room.artwork_id) : undefined;
+        const parent = room.parent_room_id ? rooms.find((candidate) => candidate.id === room.parent_room_id) : undefined;
+        return <div className="admin-room-node" key={room.id}>
+          <article className="admin-row admin-room-row">
+            <button
+              className="admin-room-summary"
+              type="button"
+              aria-expanded={hasChildren ? expandedRooms.has(room.id) : undefined}
+              onClick={() => toggleRoom(room.id)}
+              disabled={!hasChildren}
+            >
+              <span className="admin-room-chevron" aria-hidden="true">{hasChildren ? (expandedRooms.has(room.id) ? "▾" : "▸") : ""}</span>
+              {src && <Image src={src} alt="" width={64} height={64} unoptimized />}
+              <span className="admin-room-copy">
+                <strong>{room.label || room.slug}{room.is_primary ? " · główne" : ""}</strong>
+                <small>
+                  {isView
+                    ? `Widok${assignedArtwork ? ` · ${assignedArtwork.title || assignedArtwork.slug}` : " · brak dzieła"}`
+                    : room.parent_room_id
+                      ? `Pomieszczenie podrzędne: ${parent?.label || parent?.slug || "—"}`
+                      : "Pomieszczenie główne"}
+                  {room.is_published ? "" : " · nieopublikowane"}
+                </small>
+              </span>
+            </button>
+            <button className="admin-button" type="button" onClick={() => isView ? editView(room) : editRoom(room)}>Edytuj</button>
+            <button className="admin-button admin-danger" type="button" onClick={() => void removeRoom(room)}>Usuń</button>
+          </article>
+          {hasChildren && expandedRooms.has(room.id) ? (
+            <div className="admin-room-children">
+              {children.map((child) => renderRoomRow(child))}
+            </div>
+          ) : null}
+        </div>;
+      };
+      return <div className="admin-columns"><div>
+        <div className="admin-section-title">
+          <h2>Pomieszczenia</h2>
+          <div className="admin-form-actions">
+            <button className="admin-button" type="button" onClick={beginRoomCreation}>+ Dodaj pomieszczenie</button>
+            <button className="admin-button" type="button" onClick={beginViewCreation}>+ Dodaj widok</button>
+          </div>
+        </div>
+        <div className="admin-list admin-room-tree">
+          {primaryRooms.map((room) => renderRoomRow(room))}
+          {!primaryRooms.length && <p>Utwórz pomieszczenie główne, a następnie dodaj do niego pokoje i widoki.</p>}
+        </div>
+      </div>
+      {galleryForm === "room" ? (
+        <form className="admin-form admin-editor" onSubmit={saveRoom}><h2>{editingRoom ? "Edycja pomieszczenia" : "Nowe pomieszczenie"}</h2>
+          <ImageField id="room-image" key={`room-image-${editingRoom?.id ?? "new"}`} label="Zdjęcie" current={editingRoom ? roomImageSrc(editingRoom.id) ?? undefined : undefined} onChange={(files) => setRoomFile(files[0] ?? null)} />
+          <label className="admin-field">Nazwa<input required value={String(roomForm.label)} onChange={(event) => setRoomForm({ ...roomForm, label: event.target.value, slug: roomForm.slug || slugify(event.target.value) })} /></label>
+          <label className="admin-field">Slug<input value={String(roomForm.slug)} onChange={(event) => setRoomForm({ ...roomForm, slug: event.target.value })} /></label>
+          <label className="admin-check"><input type="checkbox" checked={roomForm.is_primary === true} onChange={(event) => setRoomForm({ ...roomForm, is_primary: event.target.checked, parent_room_id: "" })} /> Pomieszczenie główne</label>
+          {roomForm.is_primary !== true && <label className="admin-field">Nadrzędne pomieszczenie<select required value={String(roomForm.parent_room_id)} onChange={(event) => setRoomForm({ ...roomForm, parent_room_id: event.target.value })}><option value="">Wybierz główne</option>{rooms.filter((room) => room.is_primary && room.kind !== "view" && room.id !== editingRoom?.id).map((room) => <option value={room.id} key={room.id}>{room.label || room.slug}</option>)}</select></label>}
+          <label className="admin-field">Kolejność<input type="number" value={String(roomForm.sort_order)} onChange={(event) => setRoomForm({ ...roomForm, sort_order: event.target.value })} /></label>
+          <label className="admin-check"><input type="checkbox" checked={roomForm.is_published === true} onChange={(event) => setRoomForm({ ...roomForm, is_published: event.target.checked })} /> Opublikowane</label>
+          <div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz pomieszczenie</button>{editingRoom && <button type="button" className="admin-button" onClick={resetRoomForm}>Anuluj</button>}</div>
+        </form>
+      ) : (
+        <form className="admin-form admin-editor" onSubmit={saveView}><h2>{editingView ? "Edycja widoku" : "Nowy widok"}</h2>
+          <ImageField id="view-image" key={`view-image-${editingView?.id ?? "new"}`} label="Zdjęcie" current={editingView ? roomImageSrc(editingView.id) ?? undefined : undefined} onChange={(files) => setViewFile(files[0] ?? null)} />
+          <label className="admin-field">Nazwa<input required value={String(viewForm.label)} onChange={(event) => setViewForm({ ...viewForm, label: event.target.value, slug: viewForm.slug || slugify(event.target.value) })} /></label>
+          <label className="admin-field">Slug<input value={String(viewForm.slug)} onChange={(event) => setViewForm({ ...viewForm, slug: event.target.value })} /></label>
+          <label className="admin-field">Pomieszczenie nadrzędne<select required value={String(viewForm.parent_room_id)} onChange={(event) => setViewForm({ ...viewForm, parent_room_id: event.target.value })}><option value="">Wybierz pomieszczenie</option>{rooms.filter((room) => room.kind === "room").sort(sortRooms).map((room) => <option value={room.id} key={room.id}>{room.label || room.slug}{room.is_primary ? " · główne" : ""}</option>)}</select></label>
+          <label className="admin-field">Przypisane dzieło<select value={String(viewForm.artwork_id)} onChange={(event) => setViewForm({ ...viewForm, artwork_id: event.target.value })}><option value="">—</option>{artworks.map((artwork) => <option key={artwork.id} value={artwork.id}>{artwork.title || artwork.slug}</option>)}</select></label>
+          <label className="admin-check"><input type="checkbox" checked={viewForm.is_published === true} onChange={(event) => setViewForm({ ...viewForm, is_published: event.target.checked })} /> Opublikowane</label>
+          <div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz widok</button>{editingView && <button type="button" className="admin-button" onClick={resetViewForm}>Anuluj</button>}</div>
+          <p className="admin-help">Widok to zdjęcie dzieła na ścianie przypisane do pomieszczenia. Hotspoty na zdjęciu pomieszczenia mogą prowadzić do widoków.</p>
+        </form>
+      )}
+      </div>;
+    })()}
 
     {section === "gallery" && <section className="admin-room-hotspot-section">
-      <h2>Kliki na zdjęciu sali</h2>
-      <label className="admin-field admin-room-hotspot-room-select">Wybierz salę do oznaczenia
+      <h2>Oznacz na zdjęciu</h2>
+      <label className="admin-field admin-room-hotspot-room-select">Wybierz pomieszczenie do oznaczenia
         <select value={hotspotRoomId ?? ""} onChange={(event) => setHotspotRoomId(event.target.value || null)}>
           <option value="">Wybierz pomieszczenie</option>
-          {rooms.map((room) => <option value={room.id} key={room.id}>{room.label || room.slug}</option>)}
+          {rooms.filter((room) => room.kind === "room").map((room) => <option value={room.id} key={room.id}>{room.label || room.slug}</option>)}
         </select>
       </label>
       {hotspotRoomId ? (() => {
         const room = rooms.find((candidate) => candidate.id === hotspotRoomId);
         const roomImage = media.find((asset) => asset.room_id === hotspotRoomId && asset.role === "room_image");
         if (!room) return <p className="admin-error">Nie znaleziono pomieszczenia.</p>;
-        if (!roomImage) return <p className="admin-help">Najpierw dodaj zdjęcie sali w formularzu pomieszczenia.</p>;
+        if (!roomImage) return <p className="admin-help">Najpierw dodaj zdjęcie pomieszczenia w formularzu pomieszczenia.</p>;
         const hotspotArtworks = artworks.map((artwork) => ({
           id: artwork.id,
           slug: artwork.slug,
           title: artwork.title,
           isPublished: artwork.publication_status === "published",
         }));
+        const hotspotViews = rooms
+          .filter((candidate) => candidate.kind === "view" && candidate.parent_room_id === room.id && candidate.is_published)
+          .filter((candidate) => media.some((asset) => asset.room_id === candidate.id && asset.role === "room_image" && asset.is_public))
+          .map((candidate) => {
+            const artwork = candidate.artwork_id ? artworks.find((item) => item.id === candidate.artwork_id) : undefined;
+            return { id: candidate.id, slug: candidate.slug, label: candidate.label, artworkTitle: artwork?.title ?? null };
+          });
         const hotspotTargetRooms = rooms
-          .filter((candidate) => candidate.parent_room_id === room.id && candidate.is_published)
+          .filter((candidate) => candidate.kind === "room" && candidate.parent_room_id === room.id && candidate.is_published)
           .filter((candidate) => media.some((asset) => asset.room_id === candidate.id && asset.role === "room_image" && asset.is_public))
           .map((candidate) => ({ id: candidate.id, slug: candidate.slug, label: candidate.label }));
         return <AdminRoomHotspotEditor
@@ -1103,10 +1248,11 @@ export default function AdminPage() {
             height: roomImage.height || 800,
           }}
           artworks={hotspotArtworks}
+          views={hotspotViews}
           targetRooms={hotspotTargetRooms}
           onClose={() => setHotspotRoomId(null)}
         />;
-      })() : <p className="admin-help">Wybierz salę, aby zaznaczyć obrysy dzieł na jej zdjęciu.</p>}
+      })() : <p className="admin-help">Wybierz pomieszczenie, aby zaznaczyć obrysy dzieł na jego zdjęciu.</p>}
     </section>}
 
     {section === "exhibitions" && <div className="admin-columns">

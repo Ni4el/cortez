@@ -6,6 +6,7 @@ const supabaseHostname = supabaseUrl ? new URL(supabaseUrl).hostname : undefined
 const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
+    localPatterns: [{ pathname: "/media/**" }],
     remotePatterns: supabaseHostname
       ? [{ protocol: "https", hostname: supabaseHostname, pathname: "/storage/v1/object/public/**" }]
       : [],

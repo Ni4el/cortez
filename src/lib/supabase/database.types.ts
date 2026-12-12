@@ -132,7 +132,7 @@ export type Database = {
         Relationships: [];
       };
       rooms: {
-        Row: { id: string; slug: string; label: string | null; parent_room_id: string | null; is_primary: boolean; is_published: boolean; sort_order: number; created_at: string; updated_at: string };
+        Row: { id: string; slug: string; label: string | null; parent_room_id: string | null; is_primary: boolean; kind: "room" | "view"; artwork_id: string | null; is_published: boolean; sort_order: number; created_at: string; updated_at: string };
         Insert: Partial<Database["public"]["Tables"]["rooms"]["Row"]> & { slug: string };
         Update: Partial<Database["public"]["Tables"]["rooms"]["Row"]>;
         Relationships: [];
@@ -147,12 +147,6 @@ export type Database = {
         Row: { id: string; room_id: string; kind: "artwork" | "room"; points: Json; accessible_label: string; artwork_id: string | null; target_room_id: string | null; created_at: string };
         Insert: Partial<Database["public"]["Tables"]["room_hotspots"]["Row"]> & { room_id: string; kind: "artwork" | "room"; points: Json; accessible_label: string };
         Update: Partial<Database["public"]["Tables"]["room_hotspots"]["Row"]>;
-        Relationships: [];
-      };
-      room_artworks: {
-        Row: { artwork_id: string; room_id: string; sort_order: number; created_at: string };
-        Insert: Partial<Database["public"]["Tables"]["room_artworks"]["Row"]> & { artwork_id: string; room_id: string };
-        Update: Partial<Database["public"]["Tables"]["room_artworks"]["Row"]>;
         Relationships: [];
       };
       exhibitions: {

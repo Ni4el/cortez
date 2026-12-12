@@ -90,7 +90,7 @@ main { flex: 1; }
 .skip-link:focus { transform: translateY(0); }
 
 .hero { min-height: 100vh; min-height: 100svh; height: 100vh; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, .85fr); align-items: center; gap: clamp(2rem, 7vw, 8rem); padding: 3rem max(40px, calc((100vw - 1320px) / 2)); box-sizing: border-box; background: radial-gradient(circle at 66% 25%, rgba(216, 185, 120, .2), transparent 25rem), linear-gradient(132deg, #15130f 5%, #262118 46%, #10100f 100%); }
-.hero-content { max-width: 52rem; padding-bottom: clamp(2rem, 8vw, 7rem); }
+.hero-content { max-width: 27rem; padding-bottom: clamp(2rem, 8vw, 7rem); }
 .hero-content h1 { margin-bottom: 10px; }
 .hero-art { align-self: center; max-width: 38rem; justify-self: end; border: 1px solid rgba(217,185,121,.45); background: #0b0b0a; box-shadow: 0 1.5rem 4rem rgba(0,0,0,.35); }
 .hero-art img { display: block; width: 100%; height: auto; }
@@ -207,10 +207,11 @@ button.order-section-media:hover .order-media-zoom-icon, button.order-section-me
 .legal-updated { margin: 0 0 1rem; color: var(--muted); font-size: .85rem; }
 .legal-note { max-width: 72rem; margin: 0 0 1rem; padding: .8rem 1rem; border-left: 2px solid var(--accent); background: var(--surface); color: var(--muted); font-size: .9rem; }
 .legal-pending { border-left-color: #b76c63; }
-.legal-body { max-width: 68rem; margin-top: 2rem; }
-.legal-intro { color: var(--ink); font-size: 1.05rem; line-height: 1.8; }
+.legal-body { max-width: none; margin-top: 2rem; }
+.legal-intro { max-width: 68rem; color: var(--ink); font-size: 1.05rem; line-height: 1.8; }
 .legal-section { padding-top: 1.5rem; border-top: 1px solid var(--line); scroll-margin-top: calc(var(--header-height) + 1rem); }
 .legal-section + .legal-section { margin-top: 1.5rem; }
+.legal-section h2, .legal-section p, .legal-section ul { max-width: 68rem; }
 .legal-section h2 { margin-bottom: .7rem; font-size: clamp(1.25rem, 2.4vw, 1.65rem); }
 .legal-section p, .legal-section li { color: var(--muted); line-height: 1.8; }
 .legal-section p + p { margin-top: .7rem; }
@@ -256,6 +257,10 @@ html[data-theme="light"] .about-hero-image { box-shadow: 0 1.5rem 4rem rgba(32,3
 .gallery-title { margin-bottom: .75rem; font-size: clamp(1.75rem, 3vw, 2.5rem); }
 .gallery-note, .room-note { max-width: 60rem; margin: 0 0 1.5rem; color: var(--muted); font-size: 1rem; line-height: 1.55; }
 .room-note { margin-top: 1rem; }
+.view-artwork-title { margin: 1.5rem 0 0; font-family: var(--serif); font-size: clamp(1.5rem, 3vw, 2.5rem); line-height: 1.2; }
+.view-artwork-link { margin-top: 1rem; }
+.view-image-link { display: block; line-height: 0; }
+.view-image-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .room-selector-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .room-card { overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
 .room-card-disabled { opacity: .65; }
@@ -428,6 +433,15 @@ html[data-theme="light"] .zoom-hint { border: 1px solid var(--line); background:
 @media (max-width: 700px) { .admin-artwork-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin-view-toggle { margin-left: 0; } }
 @media (max-width: 480px) { .admin-artwork-grid { grid-template-columns: 1fr; } }
 .admin-list { display: grid; gap: .55rem; }
+.admin-room-tree, .admin-room-node { display: grid; gap: .55rem; }
+.admin-room-summary { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: .6rem; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; text-align: left; }
+.admin-room-summary:disabled { cursor: default; }
+.admin-room-summary img { flex: 0 0 auto; }
+.admin-room-chevron { display: grid; width: 1.2rem; flex: 0 0 1.2rem; place-items: center; color: var(--muted); }
+.admin-room-copy { display: grid; min-width: 0; gap: .2rem; }
+.admin-room-copy strong, .admin-room-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-room-children { display: grid; gap: .55rem; margin-left: 1.8rem; padding-left: .8rem; border-left: 1px solid var(--line); }
+.admin-room-children .admin-room-children { margin-left: 1.2rem; }
 .admin-row { display: flex; min-width: 0; align-items: center; gap: .6rem; padding: .65rem; border: 1px solid var(--line); background: var(--surface); }
 .admin-row > div { display: grid; min-width: 0; flex: 1; gap: .2rem; }
 .admin-row strong, .admin-row small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

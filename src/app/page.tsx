@@ -44,9 +44,24 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {sectionVisibility.gallery && <section className="landing-section landing-panel" id="galeria">
-        <div><p className="eyebrow">{m.discoverSpace}</p><h2>{m.gallery}</h2><p>{m.galleryLead}</p></div>
-        <LandingLink className="button" href="/galeria">{m.chooseRoom} <span aria-hidden="true">→</span></LandingLink>
+      {sectionVisibility.gallery && <section className="landing-section landing-about" id="galeria">
+        <p className="eyebrow landing-about-eyebrow">{m.discoverSpace}</p>
+        <div className="landing-about-image">
+          <Image
+            src="/media/wejscie_do_galerii2.webp"
+            alt={m.gallery}
+            width={1536}
+            height={1024}
+            sizes="(max-width: 900px) 100vw, 50vw"
+          />
+        </div>
+        <div className="landing-about-content">
+          <h2>{m.gallery}</h2>
+          <p>{m.galleryLead}</p>
+          <div className="landing-about-actions">
+            <LandingLink className="button" href="/galeria">{m.chooseRoom}</LandingLink>
+          </div>
+        </div>
       </section>}
 
       <section className="landing-section" id="dziela">
@@ -57,7 +72,7 @@ export default async function HomePage() {
             <div className="artwork-grid">
               {featuredArtworks.slice(0, 3).map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} hideDetails />)}
               <div className="artwork-card discover-cell">
-                <Link className="button" href="/dziela">{m.discover}<span aria-hidden="true"> →</span></Link>
+                <Link className="button" href="/dziela">{m.discover}</Link>
               </div>
             </div>
           </LandingArtworkReveal>
@@ -84,7 +99,7 @@ export default async function HomePage() {
           <h2>{m.about}</h2>
           <p>{m.aboutLead}</p>
           <div className="landing-about-actions">
-            <LandingLink className="button" href="/o-artyscie">{m.moreAbout} <span aria-hidden="true">→</span></LandingLink>
+            <LandingLink className="button" href="/o-artyscie">{m.moreAbout}</LandingLink>
           </div>
         </div>
       </section>

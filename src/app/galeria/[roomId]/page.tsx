@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicRoom } from "@/lib/catalog.server";
@@ -15,6 +16,30 @@ export default async function RoomPage({ params }: RoomPageProps) {
   const room = await getPublicRoom((await params).roomId);
   if (!room) notFound();
   const { messages: m } = await getRequestPreferences();
+
+  if (room.kind === "view") {
+    const viewImage = <Image className="room-image" src={room.image.src} alt={room.image.alt} width={room.image.width} height={room.image.height} priority unoptimized />;
+    return (
+      <section className="room-page view-page" aria-labelledby="room-title">
+        <div className="about-header">
+          <Link className="back-arrow" href={room.parentRoomSlug ? `/galeria/${room.parentRoomSlug}` : "/galeria"} aria-label={m.allRooms}>
+            <ArrowLeft size={16} strokeWidth={1.6} className="back-arrow-icon" />
+          </Link>
+          <p id="room-title" className="eyebrow" role="heading" aria-level={1}>{room.label || m.view}</p>
+        </div>
+        <div className="room-image-wrap">
+          {room.artworkSlug ? (
+            <Link className="view-image-link" href={`/dziela/${room.artworkSlug}`} aria-label={room.artworkTitle || m.artwork}>
+              {viewImage}
+            </Link>
+          ) : viewImage}
+        </div>
+        {room.artworkTitle ? <p className="view-artwork-title">{room.artworkTitle}</p> : null}
+        {room.artworkSlug ? <Link className="button view-artwork-link" href={`/dziela/${room.artworkSlug}`}>{m.details}</Link> : null}
+        <p className="room-note">{m.viewNote}</p>
+      </section>
+    );
+  }
 
   return (
     <section className="room-page" aria-labelledby="room-title">

@@ -19,6 +19,13 @@ type RoomTargetOption = {
   label: string | null;
 };
 
+type ViewTargetOption = {
+  id: string;
+  slug: string;
+  label: string | null;
+  artworkTitle?: string | null;
+};
+
 type HotspotRow = {
   id: string;
   room_id: string;
@@ -35,6 +42,7 @@ type Props = {
   roomLabel: string;
   image: MediaAsset;
   artworks: ArtworkOption[];
+  views: ViewTargetOption[];
   targetRooms: RoomTargetOption[];
   onClose: () => void;
 };
@@ -52,12 +60,12 @@ function clampPercent(value: number) {
   return Math.max(0, Math.min(100, Math.round(value * 100) / 100));
 }
 
-export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, targetRooms, onClose }: Props) {
+export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, views, targetRooms, onClose }: Props) {
   const supabase = createSupabaseBrowserClient();
   const stageRef = useRef<HTMLDivElement>(null);
   const [hotspots, setHotspots] = useState<HotspotRow[]>([]);
-  const [targetKind, setTargetKind] = useState<"artwork" | "room">("artwork");
-  const [selectedArtworkId, setSelectedArtworkId] = useState("");
+  const [targetKind, setTargetKind] = useState<"view" | "room">(() => views.length ? "view" : "room");
+  const [selectedViewId, setSelectedViewId] = useState("");
   const [selectedRoomId, setSelectedRoomId] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftPoints, setDraftPoints] = useState<HotspotPoint[]>([]);
@@ -101,8 +109,8 @@ export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, tar
   }, [loadHotspots]);
 
   function startNewHotspot() {
-    if (targetKind === "artwork" && !artworks.some((artwork) => artwork.id === selectedArtworkId && artwork.isPublished)) {
-      setError("Wybierz opublikowane dzieło.");
+    if (targetKind === "view" && !views.some((view) => view.id === selectedViewId)) {
+      setError("Wybierz widok przypisany do tego pomieszczenia.");
       return;
     }
     if (targetKind === "room" && !targetRooms.some((room) => room.id === selectedRoomId)) {
@@ -117,11 +125,15 @@ export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, tar
   }
 
   function startEditingHotspot(hotspot: HotspotRow) {
-    setTargetKind(hotspot.kind);
-    if (hotspot.kind === "artwork" && hotspot.artwork_id) {
-      setSelectedArtworkId(hotspot.artwork_id);
-    } else if (hotspot.kind === "room" && hotspot.target_room_id) {
-      setSelectedRoomId(hotspot.target_room_id);
+    if (hotspot.kind !== "room" || !hotspot.target_room_id) return;
+    const view = views.find((candidate) => candidate.id === hotspot.target_room_id);
+    const room = targetRooms.find((candidate) => candidate.id === hotspot.target_room_id);
+    if (view) {
+      setTargetKind("view");
+      setSelectedViewId(view.id);
+    } else if (room) {
+      setTargetKind("room");
+      setSelectedRoomId(room.id);
     } else {
       return;
     }
@@ -154,14 +166,14 @@ export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, tar
 
   async function saveHotspot() {
     if (!supabase) return;
-    const artworkTarget = targetKind === "artwork"
-      ? artworks.find((artwork) => artwork.id === selectedArtworkId && artwork.isPublished)
+    const viewTarget = targetKind === "view"
+      ? views.find((view) => view.id === selectedViewId)
       : undefined;
     const roomTarget = targetKind === "room"
       ? targetRooms.find((room) => room.id === selectedRoomId)
       : undefined;
-    if ((targetKind === "artwork" && !artworkTarget) || (targetKind === "room" && !roomTarget)) {
-      setError(targetKind === "artwork" ? "Wybierz opublikowane dzieło." : "Wybierz opublikowaną salę podrzędną.");
+    if ((targetKind === "view" && !viewTarget) || (targetKind === "room" && !roomTarget)) {
+      setError(targetKind === "view" ? "Wybierz widok przypisany do tego pomieszczenia." : "Wybierz opublikowaną salę podrzędną.");
       return;
     }
     if (!isValidHotspotPolygon(draftPoints)) {
@@ -174,12 +186,12 @@ export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, tar
     setNotice("");
     const payload = {
       points: draftPoints,
-      accessible_label: artworkTarget
-        ? `Otwórz dzieło: ${artworkTarget.title || artworkTarget.slug}`
+      accessible_label: viewTarget
+        ? `Otwórz widok: ${viewTarget.label || viewTarget.slug}`
         : `Przejdź do sali: ${roomTarget?.label || roomTarget?.slug}`,
-      kind: targetKind,
-      artwork_id: artworkTarget?.id ?? null,
-      target_room_id: roomTarget?.id ?? null,
+      kind: "room" as const,
+      artwork_id: null,
+      target_room_id: (viewTarget ?? roomTarget)?.id ?? null,
     };
     try {
       const result = editingId
@@ -218,12 +230,14 @@ export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, tar
   const artworkForHotspot = (hotspot: HotspotRow) => hotspot.artwork_id
     ? artworks.find((artwork) => artwork.id === hotspot.artwork_id)
     : undefined;
-  const roomForHotspot = (hotspot: HotspotRow) => hotspot.target_room_id
+  const viewForHotspot = (hotspot: HotspotRow) => hotspot.kind === "room" && hotspot.target_room_id
+    ? views.find((view) => view.id === hotspot.target_room_id)
+    : undefined;
+  const roomForHotspot = (hotspot: HotspotRow) => hotspot.kind === "room" && hotspot.target_room_id
     ? targetRooms.find((room) => room.id === hotspot.target_room_id)
     : undefined;
-  const editableHotspots = hotspots.filter((hotspot) => (
-    hotspot.kind === "artwork" ? Boolean(artworkForHotspot(hotspot)) : Boolean(roomForHotspot(hotspot))
-  ));
+  const editableHotspots = hotspots.filter((hotspot) => hotspot.kind === "room" && (viewForHotspot(hotspot) || roomForHotspot(hotspot)));
+  const legacyHotspots = hotspots.filter((hotspot) => hotspot.kind === "artwork" && artworkForHotspot(hotspot));
 
   return (
     <section className="admin-hotspot-editor" aria-labelledby="admin-hotspot-title">
@@ -231,7 +245,7 @@ export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, tar
         <div>
           <p className="eyebrow">Interaktywna galeria</p>
           <h3 id="admin-hotspot-title">Punkty na grafice: {roomLabel}</h3>
-          <p className="admin-help">Kliknij cztery narożniki ramy po kolei. Hotspot może otwierać stronę dzieła albo prowadzić do innej sali.</p>
+          <p className="admin-help">Kliknij cztery narożniki ramy po kolei. Hotspot może otwierać widok dzieła albo prowadzić do innej sali.</p>
         </div>
         <button className="admin-button" type="button" onClick={onClose}>Zamknij</button>
       </header>
@@ -239,19 +253,19 @@ export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, tar
       <div className="admin-hotspot-controls">
         <label className="admin-field">
           Cel punktu
-          <select value={targetKind} onChange={(event) => setTargetKind(event.target.value as "artwork" | "room")} disabled={isDrawing || saving}>
-            <option value="artwork">Dzieło — przejdź do strony dzieła</option>
+          <select value={targetKind} onChange={(event) => setTargetKind(event.target.value as "view" | "room")} disabled={isDrawing || saving}>
+            <option value="view">Widok — otwórz widok dzieła</option>
             <option value="room" disabled={!targetRooms.length}>Sala podrzędna — przejdź do sali</option>
           </select>
         </label>
-        {targetKind === "artwork" ? (
+        {targetKind === "view" ? (
           <label className="admin-field">
-            Dzieło
-            <select value={selectedArtworkId} onChange={(event) => setSelectedArtworkId(event.target.value)} disabled={isDrawing || saving}>
-              <option value="">Wybierz opublikowane dzieło</option>
-              {artworks.map((artwork) => (
-                <option key={artwork.id} value={artwork.id} disabled={!artwork.isPublished}>
-                  {artwork.title || artwork.slug}{artwork.isPublished ? "" : " — nieopublikowane"}
+            Widok
+            <select value={selectedViewId} onChange={(event) => setSelectedViewId(event.target.value)} disabled={isDrawing || saving}>
+              <option value="">Wybierz widok przypisany do pomieszczenia</option>
+              {views.map((view) => (
+                <option key={view.id} value={view.id}>
+                  {view.label || view.slug}{view.artworkTitle ? ` — ${view.artworkTitle}` : ""}
                 </option>
               ))}
             </select>
@@ -279,8 +293,8 @@ export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, tar
         ) : null}
       </div>
 
-      {targetKind === "artwork" && !artworks.some((artwork) => artwork.isPublished) ? <p className="admin-help">Brak opublikowanych dzieł do przypisania.</p> : null}
-      {targetKind === "room" && !targetRooms.length ? <p className="admin-help">Najpierw utwórz i opublikuj salę podrzędną.</p> : null}
+      {targetKind === "view" && !views.length ? <p className="admin-help">Brak widoków przypisanych do tego pomieszczenia. Najpierw dodaj widok w sekcji Pomieszczenia.</p> : null}
+      {targetKind === "room" && !targetRooms.length ? <p className="admin-help">Brak pomieszczeń podrzędnych. Najpierw utwórz i opublikuj salę podrzędną.</p> : null}
       {error ? <p className="admin-error" role="alert">{error}</p> : null}
       {notice ? <p className="admin-notice" role="status">{notice}</p> : null}
 
@@ -315,19 +329,34 @@ export function AdminRoomHotspotEditor({ roomId, roomLabel, image, artworks, tar
       </div>
 
       <div className="admin-hotspot-list">
-        <h4>Zapisane hotspoty ({editableHotspots.length})</h4>
-        {loading ? <p>Ładowanie punktów…</p> : editableHotspots.length ? editableHotspots.map((hotspot) => {
-          const label = hotspot.kind === "artwork"
-            ? `${artworkForHotspot(hotspot)?.title || artworkForHotspot(hotspot)?.slug || hotspot.accessible_label} → /dziela/${artworkForHotspot(hotspot)?.slug ?? ""}`
-            : `${roomForHotspot(hotspot)?.label || roomForHotspot(hotspot)?.slug || hotspot.accessible_label} → sala`;
-          return (
-            <div className="admin-hotspot-row" key={hotspot.id}>
-              <span>{label}</span>
-              <button className="admin-button" type="button" onClick={() => startEditingHotspot(hotspot)} disabled={saving || isDrawing}>Zmień punkty</button>
-              <button className="admin-button admin-danger" type="button" onClick={() => void deleteHotspot(hotspot)} disabled={saving || isDrawing}>Usuń</button>
-            </div>
-          );
-        }) : !loading ? <p>Brak zapisanych hotspotów.</p> : null}
+        <h4>Zapisane hotspoty ({editableHotspots.length + legacyHotspots.length})</h4>
+        {loading ? <p>Ładowanie punktów…</p> : editableHotspots.length || legacyHotspots.length ? (
+          <>
+            {editableHotspots.map((hotspot) => {
+              const view = viewForHotspot(hotspot);
+              const room = roomForHotspot(hotspot);
+              const label = view
+                ? `${view.label || view.slug} → widok`
+                : `${room?.label || room?.slug || hotspot.accessible_label} → sala`;
+              return (
+                <div className="admin-hotspot-row" key={hotspot.id}>
+                  <span>{label}</span>
+                  <button className="admin-button" type="button" onClick={() => startEditingHotspot(hotspot)} disabled={saving || isDrawing}>Zmień punkty</button>
+                  <button className="admin-button admin-danger" type="button" onClick={() => void deleteHotspot(hotspot)} disabled={saving || isDrawing}>Usuń</button>
+                </div>
+              );
+            })}
+            {legacyHotspots.map((hotspot) => {
+              const artwork = artworkForHotspot(hotspot);
+              return (
+                <div className="admin-hotspot-row" key={hotspot.id}>
+                  <span>Dzieło (stary typ): {artwork?.title || artwork?.slug || hotspot.accessible_label}</span>
+                  <button className="admin-button admin-danger" type="button" onClick={() => void deleteHotspot(hotspot)} disabled={saving || isDrawing}>Usuń</button>
+                </div>
+              );
+            })}
+          </>
+        ) : <p>Brak zapisanych hotspotów.</p>}
       </div>
     </section>
   );
