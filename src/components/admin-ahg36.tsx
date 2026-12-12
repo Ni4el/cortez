@@ -39,6 +39,7 @@ export function AdminAhg36({ artworks, prices, onRefresh, onOpenArtwork }: { art
   const [ignored, setIgnored] = useState<IgnoredProduct[]>([]);
   const [settings, setSettings] = useState<SyncSettings | null>(null);
   const [runAt, setRunAt] = useState("06:00");
+  const [intervalDays, setIntervalDays] = useState(1);
   const [selected, setSelected] = useState("");
   const [filter, setFilter] = useState("attention");
   const [query, setQuery] = useState("");
@@ -64,6 +65,7 @@ export function AdminAhg36({ artworks, prices, onRefresh, onOpenArtwork }: { art
     setIgnored((ignoredResult.data ?? []) as unknown as IgnoredProduct[]);
     setSettings(loadedSettings);
     if (loadedSettings) setRunAt(loadedSettings.run_at.slice(0, 5));
+    if (loadedSettings) setIntervalDays(loadedSettings.interval_days ?? 1);
     setSelected((current) => current || loadedRuns[0]?.id || "");
   }, [supabase]);
   useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
@@ -123,13 +125,13 @@ export function AdminAhg36({ artworks, prices, onRefresh, onOpenArtwork }: { art
     setMessage(error?.message ?? "Produkt przywrócony do kolejki dopasowań.");
     await load(); setBusy(false);
   }
-  async function saveAutomation(enabled: boolean, time = runAt) {
-    if (!supabase || !settings || !/^\d{2}:\d{2}$/.test(time)) return;
+  async function saveAutomation(enabled: boolean, time = runAt, interval = intervalDays) {
+    if (!supabase || !settings || !/^\d{2}:\d{2}$/.test(time) || ![1, 3, 5].includes(interval)) return;
     setBusy(true);
     const { error } = await supabase.from("ahg36_sync_settings").update({
-      automation_enabled: enabled, run_at: `${time}:00`, updated_at: new Date().toISOString(),
+      automation_enabled: enabled, run_at: `${time}:00`, interval_days: interval, updated_at: new Date().toISOString(),
     }).eq("id", true);
-    setMessage(error?.message ?? enabled ? `Automat włączony: codziennie o ${time} (${settings.timezone}).` : "Automat wyłączony. Synchronizacja ręczna nadal działa.");
+    setMessage(error?.message ?? enabled ? `Automat włączony: co ${interval} ${interval === 1 ? "dzień" : "dni"} o ${time} (${settings.timezone}).` : "Automat wyłączony. Synchronizacja ręczna nadal działa.");
     await load(); setBusy(false);
   }
 
@@ -146,10 +148,17 @@ export function AdminAhg36({ artworks, prices, onRefresh, onOpenArtwork }: { art
     <div className="admin-section-title"><h2>Synchronizacja AHG36</h2><div className="admin-form-actions"><button type="button" className="admin-button" disabled={busy} onClick={() => void refresh()}>Odśwież dane</button><button type="button" className="button" disabled={busy} onClick={() => void sync()}>Uruchom synchronizację</button></div></div>
     <p className="admin-help">Ostatni status: {runs[0]?.status ?? "brak"}. Ostatnia pełna synchronizacja: {lastSuccess?.finished_at ? new Date(lastSuccess.finished_at).toLocaleString("pl-PL") : "brak"}.</p>
     <div className="ahg-automation">
-      <label className="admin-check"><input type="checkbox" checked={settings?.automation_enabled ?? false} disabled={busy || !settings} onChange={(event) => void saveAutomation(event.target.checked)} /> Automatyczna synchronizacja co noc</label>
+      <label className="admin-check"><input type="checkbox" checked={settings?.automation_enabled ?? false} disabled={busy || !settings} onChange={(event) => void saveAutomation(event.target.checked, runAt, intervalDays)} /> Automatyczna synchronizacja</label>
       <label className="admin-field">Godzina<input type="time" step="3600" value={runAt} disabled={busy || !settings} onChange={(event) => setRunAt(event.target.value)} /></label>
-      <button type="button" className="admin-button" disabled={busy || !settings || !runAt} onClick={() => void saveAutomation(settings?.automation_enabled ?? false)}>Zapisz godzinę</button>
-      <p className="admin-help">Status: {settings?.automation_enabled ? "włączony" : "wyłączony"}. Harmonogram korzysta z zadania <code>ahg36-daily-sync</code> i strefy {settings?.timezone ?? "Europe/Warsaw"}. Zadanie instaluje się jednorazowo w Supabase; wyłączenie w panelu blokuje nocne wywołania.</p>
+      <label className="admin-field">Częstotliwość
+        <select value={intervalDays} disabled={busy || !settings} onChange={(event) => setIntervalDays(Number(event.target.value))}>
+          <option value={1}>Co 1 dzień</option>
+          <option value={3}>Co 3 dni</option>
+          <option value={5}>Co 5 dni</option>
+        </select>
+      </label>
+      <button type="button" className="admin-button" disabled={busy || !settings || !runAt} onClick={() => void saveAutomation(settings?.automation_enabled ?? false, runAt, intervalDays)}>Zapisz ustawienia</button>
+      <p className="admin-help">Status: {settings?.automation_enabled ? "włączony" : "wyłączony"}. Ostatnia synchronizacja: {settings?.last_sync_at ? new Date(settings.last_sync_at).toLocaleString("pl-PL") : "brak danych"}. Harmonogram korzysta z zadania <code>ahg36-daily-sync</code> i strefy {settings?.timezone ?? "Europe/Warsaw"}; panel kontroluje interwał i godzinę.</p>
     </div>
     <details className="admin-help"><summary>Legenda raportu</summary>
       <p><strong>partial</strong> — synchronizacja zakończona, ale niektóre pozycje wymagają sprawdzenia; <strong>success</strong> — bez pozycji do weryfikacji; <strong>failed</strong> — błąd.</p>

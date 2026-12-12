@@ -23,19 +23,33 @@ type Room = Row & { id: string; slug: string; label: string | null; parent_room_
 type Exhibition = Row & { id: string; slug: string; title: string };
 type Media = Row & { id: string; artwork_id: string | null; room_id: string | null; exhibition_id: string | null; storage_bucket: string; storage_path: string; role: string; width: number | null; height: number | null; alt_text: string | null; is_public: boolean };
 type Author = Row & { id: string; slug: string; name: string };
-type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "landing" | "publish" | "currencies" | "ahg36";
+type Reservation = {
+  id: string;
+  artwork_id: string;
+  buyer_email: string;
+  status: string;
+  reserved_at: string;
+  created_at: string;
+  expires_at: string;
+  locale: string | null;
+  price_amount: number | null;
+  currency_code: string | null;
+  artworks?: { title: string | null; size: string | null; slug: string | null } | { title: string | null; size: string | null; slug: string | null }[] | null;
+};
+type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "orders" | "landing" | "publish" | "currencies" | "ahg36";
 
 const artworkSections: { id: Section; label: string }[] = [
   { id: "photos", label: "Katalog" },
   { id: "tags", label: "Tagi" },
+  { id: "authors", label: "Autorzy" },
   { id: "landing", label: "Dzieła na start" },
   { id: "publish", label: "Kolejka publikacji" },
 ];
 
 const sections: { id: Section; label: string }[] = [
-  { id: "authors", label: "Autorzy" },
   { id: "gallery", label: "Galeria" },
   { id: "exhibitions", label: "Wystawy" },
+  { id: "orders", label: "Zamówienia" },
   { id: "currencies", label: "Języki i waluty" },
   { id: "ahg36", label: "Synchronizacja AHG36" },
 ];
@@ -110,6 +124,11 @@ export default function AdminPage() {
   const [priceDataReady, setPriceDataReady] = useState(false);
   const [priceForm, setPriceForm] = useState<Record<string, string>>({});
   const [authors, setAuthors] = useState<Author[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [manualOrderArtworkId, setManualOrderArtworkId] = useState("");
+  const [manualOrderEmail, setManualOrderEmail] = useState("");
+  const [manualOrderPrice, setManualOrderPrice] = useState("");
+  const [manualOrderCurrency, setManualOrderCurrency] = useState("PLN");
   const [editingAuthor, setEditingAuthor] = useState<Author | null>(null);
   const [authorForm, setAuthorForm] = useState<Record<string, string>>(emptyAuthor);
   const [busy, setBusy] = useState(false);
@@ -251,6 +270,7 @@ export default function AdminPage() {
       supabase.from("artwork_tags").select("artwork_id,tag_id"),
       supabase.from("currencies").select("*").order("code"),
       supabase.from("artwork_prices").select("*"),
+      supabase.from("artwork_reservations").select("id,artwork_id,buyer_email,status,reserved_at,created_at,expires_at,locale,price_amount,currency_code,artworks(title,size,slug)").order("created_at", { ascending: false }),
     ]);
     const failed = results.find((result) => result.error)?.error;
     if (failed) setError(messageFrom(failed, "Nie udało się pobrać danych panelu."));
@@ -263,6 +283,7 @@ export default function AdminPage() {
     setArtworkTags((results[6].data ?? []) as { artwork_id: string; tag_id: string }[]);
     setCurrencies(sortCurrencies((results[7].data ?? []) as Database["public"]["Tables"]["currencies"]["Row"][]));
     setArtworkPrices((results[8].data ?? []) as Database["public"]["Tables"]["artwork_prices"]["Row"][]);
+    setReservations((results[9].data ?? []) as Reservation[]);
     setPriceDataReady(!results[7].error && !results[8].error);
     if (!editingArtwork) {
       setSelectedTags([]);
@@ -683,6 +704,68 @@ export default function AdminPage() {
   function resetAuthorForm() {
     setEditingAuthor(null);
     setAuthorForm(emptyAuthor);
+  }
+
+  async function updateOrderStatus(reservation: Reservation, status: string) {
+    if (!supabase || busy) return;
+    clearMessages();
+    setBusy(true);
+    const { error } = await supabase.rpc("update_artwork_reservation_status", { p_reservation_id: reservation.id, p_status: status });
+    if (error) {
+      setError(error.message);
+    } else {
+      setNotice("Status zamówienia zaktualizowano.");
+      await revalidateArtworkCatalog();
+      await verifyAndLoad();
+    }
+    setBusy(false);
+  }
+
+  function selectManualOrderArtwork(id: string) {
+    setManualOrderArtworkId(id);
+    const price = artworkPrices.find((item) => item.artwork_id === id && item.currency_code === manualOrderCurrency)?.amount;
+    setManualOrderPrice(price != null ? String(price) : "");
+  }
+
+  function selectManualOrderCurrency(code: string) {
+    setManualOrderCurrency(code);
+    const price = artworkPrices.find((item) => item.artwork_id === manualOrderArtworkId && item.currency_code === code)?.amount;
+    setManualOrderPrice(price != null ? String(price) : "");
+  }
+
+  async function createManualOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || busy) return;
+    clearMessages();
+    const email = manualOrderEmail.trim().toLowerCase();
+    if (!manualOrderArtworkId || !email) {
+      setError("Wybierz obraz i podaj adres e-mail.");
+      return;
+    }
+    const rawPrice = manualOrderPrice.trim();
+    const price = rawPrice ? Number(rawPrice.replace(",", ".")) : null;
+    if (price != null && (!Number.isFinite(price) || price < 0)) {
+      setError("Podaj poprawną cenę.");
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.rpc("create_manual_artwork_reservation", {
+      p_artwork_id: manualOrderArtworkId,
+      p_email: email,
+      p_price_amount: price,
+      p_currency_code: manualOrderCurrency || null,
+    });
+    if (error) {
+      setError(error.message);
+    } else {
+      setNotice("Zamówienie dodane. Obraz został zarezerwowany.");
+      setManualOrderArtworkId("");
+      setManualOrderEmail("");
+      setManualOrderPrice("");
+      await revalidateArtworkCatalog();
+      await verifyAndLoad();
+    }
+    setBusy(false);
   }
 
   function resetRoomForm() {
@@ -1114,6 +1197,70 @@ export default function AdminPage() {
 
     {section === "tags" && <div className="admin-columns"><div><h2>Tagi</h2><div className="admin-list">{tags.map((tag) => <article className="admin-row" key={tag.id}><strong>{tag.name}</strong><button className="admin-button" type="button" onClick={() => { setEditingTag(tag); setTagName(tag.name); }}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeTag(tag)}>Usuń</button></article>)}{!tags.length && <p>Brak tagów.</p>}</div></div><form className="admin-form admin-editor" onSubmit={saveTag}><h2>{editingTag ? "Edycja tagu" : "Nowy tag"}</h2><label className="admin-field">Nazwa<input required value={tagName} onChange={(event) => setTagName(event.target.value)} /></label><div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz tag</button>{editingTag && <button className="admin-button" type="button" onClick={() => { setEditingTag(null); setTagName(""); }}>Anuluj</button>}</div><p className="admin-help">Tag może być współdzielony przez wiele dzieł. Usunięcie odłącza go od wszystkich dzieł.</p></form></div>}
     {section === "authors" && <div className="admin-columns"><div><h2>Autorzy</h2><div className="admin-list">{authors.map((author) => <article className="admin-row" key={author.id}><strong>{author.name}</strong><small>{author.slug}</small><button className="admin-button" type="button" onClick={() => { setEditingAuthor(author); setAuthorForm({ slug: author.slug, name: author.name }); }}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeAuthor(author)}>Usuń</button></article>)}{!authors.length && <p>Brak autorów.</p>}</div></div><form className="admin-form admin-editor" onSubmit={saveAuthor}><h2>{editingAuthor ? "Edycja autora" : "Nowy autor"}</h2><label className="admin-field">Nazwa<input required value={authorForm.name} onChange={(event) => setAuthorForm({ ...authorForm, name: event.target.value })} /></label><label className="admin-field">Slug<input value={authorForm.slug} onChange={(event) => setAuthorForm({ ...authorForm, slug: event.target.value })} placeholder="tworzy-się-z-nazwy" /></label><div className="admin-form-actions"><button className="button" disabled={busy}>{busy ? "Zapisuję…" : "Zapisz autora"}</button>{editingAuthor && <button className="admin-button" type="button" onClick={resetAuthorForm}>Anuluj</button>}</div><p className="admin-help">Autor może być przypisany do wielu dzieł. Usunięcie autora ustawia autora dzieła na pustego.</p></form></div>}
+
+    {section === "orders" && (() => {
+      return <section className="admin-orders">
+        <div className="admin-section-title"><h2>Zamówienia</h2></div>
+        <form className="admin-form admin-inline-form admin-order-form" onSubmit={createManualOrder}>
+          <h2>Dodaj zamówienie ręcznie</h2>
+          <p className="admin-help">Wybrany obraz zostanie automatycznie zarezerwowany na 7 dni.</p>
+          <div className="admin-field-grid">
+            <label className="admin-field">Obraz
+              <select required value={manualOrderArtworkId} disabled={busy} onChange={(event) => selectManualOrderArtwork(event.target.value)}>
+                <option value="">Wybierz obraz</option>
+                {artworks.map((artwork) => {
+                  const availability = String(artwork.availability || "");
+                  return <option key={artwork.id} value={artwork.id} disabled={availability !== "available"}>
+                    {artwork.title || artwork.slug}{artwork.size ? ` — ${artwork.size}` : ""}{availability !== "available" ? ` (${availabilityLabels[availability as keyof typeof availabilityLabels] ?? availability})` : ""}
+                  </option>;
+                })}
+              </select>
+            </label>
+            <label className="admin-field">E-mail<input type="email" required value={manualOrderEmail} disabled={busy} onChange={(event) => setManualOrderEmail(event.target.value)} placeholder="klient@example.com" /></label>
+          </div>
+          <div className="admin-field-grid">
+            <label className="admin-field">Cena<input type="number" min="0" step="0.01" value={manualOrderPrice} disabled={busy} onChange={(event) => setManualOrderPrice(event.target.value)} placeholder="np. 5000" /></label>
+            <label className="admin-field">Waluta
+              <select value={manualOrderCurrency} disabled={busy || !currencies.length} onChange={(event) => selectManualOrderCurrency(event.target.value)}>
+                {currencies.map((currency) => <option key={currency.code} value={currency.code}>{currency.code}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="admin-form-actions"><button className="button" disabled={busy || !manualOrderArtworkId || !manualOrderEmail}>Dodaj zamówienie</button></div>
+        </form>
+        <p className="admin-help">Zmiana statusu na „Anulowane” przywraca obraz do sprzedaży, a „Sprzedane” oznacza obraz jako sprzedany.</p>
+        {reservations.length ? <div className="admin-table-scroll">
+          <table className="admin-orders-table">
+            <thead><tr><th>Data</th><th>E-mail</th><th>Obraz</th><th>Rozmiar</th><th>Cena</th><th>Waluta</th><th>Status</th></tr></thead>
+            <tbody>{reservations.map((reservation) => {
+              const artwork = Array.isArray(reservation.artworks) ? reservation.artworks[0] : reservation.artworks;
+              const currencyFormat = currencies.find((currency) => currency.code === reservation.currency_code);
+              const price = typeof reservation.price_amount === "number"
+                ? currencyFormat && reservation.currency_code
+                  ? formatPrice(reservation.price_amount, reservation.currency_code, currencyFormat)
+                  : `${reservation.price_amount} ${reservation.currency_code ?? ""}`.trim()
+                : "—";
+              return <tr key={reservation.id}>
+                <td>{new Date(reservation.created_at || reservation.reserved_at).toLocaleString("pl-PL")}</td>
+                <td><a href={`mailto:${reservation.buyer_email}`}>{reservation.buyer_email}</a></td>
+                <td>{artwork?.title || reservation.artwork_id}</td>
+                <td>{artwork?.size || "—"}</td>
+                <td>{price}</td>
+                <td>{reservation.currency_code || "—"}</td>
+                <td>
+                  <select className="admin-order-status" value={reservation.status} disabled={busy} onChange={(event) => void updateOrderStatus(reservation, event.target.value)}>
+                    <option value="active">Złożone</option>
+                    <option value="cancelled">Anulowane</option>
+                    <option value="completed">Sprzedane</option>
+                    {reservation.status === "expired" ? <option value="expired" disabled>Wygasłe</option> : null}
+                  </select>
+                </td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div> : <p>Brak zamówień.</p>}
+      </section>;
+    })()}
 
     {section === "gallery" && (() => {
       const sortRooms = (a: Room, b: Room) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0) || String(a.label || a.slug).localeCompare(String(b.label || b.slug), "pl");

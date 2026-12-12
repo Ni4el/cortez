@@ -510,9 +510,18 @@ html[data-theme="light"] .zoom-hint { border: 1px solid var(--line); background:
 .admin-notice, .admin-error { margin: 1rem 0; padding: .8rem 1rem; border: 1px solid var(--line); background: var(--surface); }
 .admin-notice { border-color: #64865b; }
 .admin-error { border-color: #b76c63; color: #da9c95; }
+.admin-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); }
+.admin-orders-table { width: 100%; min-width: 54rem; border-collapse: collapse; text-align: left; font-size: .88rem; }
+.admin-orders-table th, .admin-orders-table td { padding: .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.admin-orders-table thead th { background: var(--canvas); font-weight: 700; }
+.admin-orders-table tbody tr:last-child td { border-bottom: 0; }
+.admin-orders-table a { color: var(--accent); }
+.admin-orders-table td:nth-child(2) { overflow-wrap: anywhere; }
+.admin-order-status { min-width: 8.5rem; padding: .35rem .45rem; border: 1px solid var(--line); background: var(--canvas); color: var(--ink); font: inherit; }
+.admin-order-form { margin-top: 0; margin-bottom: 1rem; }
 .admin-help { margin: 0; }
 .ahg-report { min-width: 0; }
-.ahg-automation { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: .8rem; padding: .9rem; border: 1px solid var(--line); background: var(--canvas); }
+.ahg-automation { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: end; gap: .8rem; padding: .9rem; border: 1px solid var(--line); background: var(--canvas); }
 .ahg-automation .admin-help { grid-column: 1 / -1; }
 .ahg-automation code { overflow-wrap: anywhere; }
 .ahg-ignored { display: grid; gap: .7rem; margin-top: 1rem; }

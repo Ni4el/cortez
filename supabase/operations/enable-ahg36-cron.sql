@@ -30,4 +30,5 @@ select cron.schedule('ahg36-daily-sync', '0 * * * *', $job$
     and s.automation_enabled
     and extract(hour from now() at time zone s.timezone) = extract(hour from s.run_at)
     and extract(minute from now() at time zone s.timezone) = 0
+    and (s.last_sync_at is null or s.last_sync_at <= now() - make_interval(days => s.interval_days))
 $job$);

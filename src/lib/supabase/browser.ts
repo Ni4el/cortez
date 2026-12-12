@@ -9,7 +9,16 @@ type AdminDatabase = {
       Relationships: [];
     }>;
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      update_artwork_reservation_status: {
+        Args: { p_reservation_id: string; p_status: string };
+        Returns: Record<string, unknown> | null;
+      };
+      create_manual_artwork_reservation: {
+        Args: { p_artwork_id: string; p_email: string; p_price_amount?: number | null; p_currency_code?: string | null };
+        Returns: Record<string, unknown> | null;
+      };
+    };
     Enums: Record<string, string>;
     CompositeTypes: Record<string, never>;
   };

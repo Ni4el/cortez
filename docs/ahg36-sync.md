@@ -23,15 +23,16 @@ W panelu **Synchronizacja AHG36** pozycje z przyczyną **Brak bezpiecznego dopas
 
 Lista **Ignorowane produkty** znajduje się pod raportem. Przycisk **Przywróć** usuwa ignorowanie i przywraca produkt do kolejki. Ręczne powiązanie ignorowanego produktu usuwa jego wpis z listy.
 
-## Automatyczna synchronizacja co noc
+## Automatyczna synchronizacja
 
 Panel zawiera:
 
-- przełącznik **Automatyczna synchronizacja co noc**,
+- przełącznik **Automatyczna synchronizacja**,
 - godzinę uruchomienia, domyślnie **06:00**,
+- częstotliwość: **co 1 dzień**, **co 3 dni** albo **co 5 dni**,
 - informację o strefie czasowej **Europe/Warsaw**.
 
-Ustawienie jest zapisywane w `public.ahg36_sync_settings`. Domyślnie automat jest **wyłączony**. Wyłączenie w panelu nie usuwa zadania Cron — zadanie pozostaje zainstalowane, ale nie wysyła żądania. Dodatkowo funkcja Edge odrzuca wywołania z sekretem Cron, gdy automat jest wyłączony. Synchronizacja ręczna działa niezależnie od tego ustawienia.
+Ustawienie jest zapisywane w `public.ahg36_sync_settings` (`interval_days`, `last_sync_at`). Domyślnie automat jest **wyłączony**, a interwał wynosi **1 dzień**. Wyłączenie w panelu nie usuwa zadania Cron — zadanie pozostaje zainstalowane, ale nie wysyła żądania. Funkcja Edge dodatkowo sprawdza interwał i odrzuca wywołanie Cron, jeśli od ostatniej udanej synchronizacji nie minęła wymagana liczba dni. Synchronizacja ręczna działa niezależnie od tego ustawienia, a po sukcesie również aktualizuje `last_sync_at`.
 
 ## Konfiguracja po przeglądzie
 
@@ -64,7 +65,8 @@ Dopiero wtedy przejrzyj i uruchom `supabase/operations/enable-ahg36-cron.sql`. P
 - tworzy lub odtwarza zadanie `ahg36-daily-sync`,
 - sprawdza zadaniem co godzinę lokalny czas `Europe/Warsaw`,
 - wysyła żądanie tylko o ustawionej w panelu pełnej godzinie,
-- pomija wywołanie, gdy `automation_enabled` jest wyłączone.
+- pomija wywołanie, gdy `automation_enabled` jest wyłączone,
+- pomija wywołanie, gdy od ostatniej synchronizacji nie minął interwał `interval_days`.
 
 Po instalacji zadania włącz przełącznik automatu w panelu. Nie trzeba ponownie uruchamiać SQL po każdej zmianie ustawienia. Całkowite usunięcie harmonogramu, jeśli będzie potrzebne:
 

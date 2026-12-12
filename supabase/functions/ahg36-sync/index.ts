@@ -35,9 +35,14 @@ Deno.serve(async (request) => {
     const admin = await client.from("admin_users").select("user_id").eq("user_id", data.user.id).maybeSingle();
     if (admin.error || !admin.data) return reply(403, { error: "Brak uprawnień administratora." });
   } else {
-    const settings = await client.from("ahg36_sync_settings").select("automation_enabled").eq("id", true).single();
+    const settings = await client.from("ahg36_sync_settings").select("automation_enabled,interval_days,last_sync_at").eq("id", true).single();
     if (settings.error) return reply(503, { error: "Brak ustawień automatycznej synchronizacji." });
     if (!settings.data?.automation_enabled) return reply(200, { status: "skipped", reason: "Automatyczna synchronizacja jest wyłączona." });
+    const intervalDays = Number(settings.data.interval_days ?? 1);
+    const lastSyncAt = settings.data.last_sync_at ? new Date(settings.data.last_sync_at).getTime() : null;
+    if (lastSyncAt && Date.now() - lastSyncAt < intervalDays * 86400000) {
+      return reply(200, { status: "skipped", reason: "Kolejna synchronizacja nie jest jeszcze wymagana." });
+    }
   }
   const started = await client.rpc("ahg36_start_run");
   if (started.error) return reply(409, { error: "Synchronizacja jest już uruchomiona lub baza nie jest gotowa." });
@@ -78,6 +83,8 @@ Deno.serve(async (request) => {
       missing_count: matched.missing.length, review: matched.review, missing: matched.missing };
     const result = await client.rpc("ahg36_apply_observations", { p_run_id: runId, p_observations: matched.observations, p_report: report });
     if (result.error) throw new Error(`Supabase: ${result.error.message}`);
+    const settingsUpdate = await client.from("ahg36_sync_settings").update({ last_sync_at: new Date().toISOString() }).eq("id", true);
+    if (settingsUpdate.error) console.error("AHG36 last sync update failed:", settingsUpdate.error.message);
     const completed = await client.from("ahg36_sync_runs").select("status,updated_count,price_changes,quantity_changes").eq("id", runId).single();
     if (completed.error) console.error("AHG36 report read failed:", completed.error.message);
     else if (completed.data && (completed.data.updated_count + completed.data.price_changes + completed.data.quantity_changes > 0 || Deno.env.get("AHG36_REPORT_SUMMARY") === "true")) {

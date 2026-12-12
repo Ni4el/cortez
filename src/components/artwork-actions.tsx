@@ -29,7 +29,7 @@ function mailtoUrl(to: string, subject: string, body: string, cc?: string) {
 }
 
 export function ArtworkActions({ mode, slug, title, size }: ArtworkActionsProps) {
-  const { t, language } = useLocale();
+  const { t, language, currency } = useLocale();
   const router = useRouter();
   const titleId = useId();
   const [open, setOpen] = useState(false);
@@ -90,7 +90,7 @@ export function ArtworkActions({ mode, slug, title, size }: ArtworkActionsProps)
     event.preventDefault();
     setBusy(true);
     setError("");
-    const result = await reserveArtworkAction(slug, email, language.locale);
+    const result = await reserveArtworkAction(slug, email, language.locale, currency);
     setBusy(false);
     if (!result.ok) {
       setError(`${t("reservationError")} ${result.error}`);

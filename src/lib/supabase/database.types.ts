@@ -60,8 +60,8 @@ export type Database = {
         Relationships: [];
       };
       artwork_reservations: {
-        Row: { id: string; artwork_id: string; buyer_email: string; status: "active" | "expired" | "cancelled" | "completed"; reserved_at: string; expires_at: string; created_at: string; locale: string; buyer_confirmation_sent_at: string | null; gallery_notification_sent_at: string | null; reminder_sent_at: string | null };
-        Insert: { id?: string; artwork_id: string; buyer_email: string; status?: "active" | "expired" | "cancelled" | "completed"; reserved_at?: string; expires_at: string; created_at?: string; locale?: string; buyer_confirmation_sent_at?: string | null; gallery_notification_sent_at?: string | null; reminder_sent_at?: string | null };
+        Row: { id: string; artwork_id: string; buyer_email: string; status: "active" | "expired" | "cancelled" | "completed"; reserved_at: string; expires_at: string; created_at: string; locale: string; price_amount: number | null; currency_code: string | null; buyer_confirmation_sent_at: string | null; gallery_notification_sent_at: string | null; reminder_sent_at: string | null };
+        Insert: { id?: string; artwork_id: string; buyer_email: string; status?: "active" | "expired" | "cancelled" | "completed"; reserved_at?: string; expires_at: string; created_at?: string; locale?: string; price_amount?: number | null; currency_code?: string | null; buyer_confirmation_sent_at?: string | null; gallery_notification_sent_at?: string | null; reminder_sent_at?: string | null };
         Update: Partial<Database["public"]["Tables"]["artwork_reservations"]["Insert"]>;
         Relationships: [];
       };
@@ -108,8 +108,8 @@ export type Database = {
         Relationships: [];
       };
       ahg36_sync_settings: {
-        Row: { id: boolean; automation_enabled: boolean; run_at: string; timezone: string; updated_at: string };
-        Insert: { id?: boolean; automation_enabled?: boolean; run_at?: string; timezone?: string; updated_at?: string };
+        Row: { id: boolean; automation_enabled: boolean; run_at: string; timezone: string; interval_days: number; last_sync_at: string | null; updated_at: string };
+        Insert: { id?: boolean; automation_enabled?: boolean; run_at?: string; timezone?: string; interval_days?: number; last_sync_at?: string | null; updated_at?: string };
         Update: Partial<Database["public"]["Tables"]["ahg36_sync_settings"]["Insert"]>;
         Relationships: [];
       };
@@ -177,8 +177,8 @@ export type Database = {
     Views: Record<string, never>;
     Functions: {
       reserve_artwork: {
-        Args: { p_slug: string; p_email: string; p_locale?: string };
-        Returns: { reservation_id: string; artwork_id: string; title: string | null; size: string | null; buyer_email: string; expires_at: string; locale?: string };
+        Args: { p_slug: string; p_email: string; p_locale?: string; p_currency?: string };
+        Returns: { reservation_id: string; artwork_id: string; title: string | null; size: string | null; buyer_email: string; expires_at: string; locale?: string; price_amount?: number | null; currency_code?: string | null };
       };
     };
     Enums: {
