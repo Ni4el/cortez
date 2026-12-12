@@ -90,7 +90,7 @@ export function PageNavigator() {
   return (
     <nav className="page-navigator" aria-label={t("sectionNavigation")}>
       {sections.map(([id, label]) => (
-        <a key={id} href={`#${id}`} className={active === id ? "is-active" : ""} aria-current={active === id ? "location" : undefined} aria-label={t(label)} />
+        <a key={id} href={`#${id}`} className={active === id ? "is-active" : ""} aria-current={active === id ? "location" : undefined} aria-label={t(label)} data-analytics={`section_${id}`} />
       ))}
     </nav>
   );

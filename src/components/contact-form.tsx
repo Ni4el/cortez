@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { sendContactMessageAction } from "@/app/mail-actions";
 import { useLocale } from "@/components/locale-provider";
+import { track } from "@/lib/analytics";
 
 type ContactFormLabels = {
   sender: string;
@@ -23,6 +24,7 @@ export function ContactForm({ email, labels }: { email: string; labels: ContactF
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    track("select_content", { element_key: "contact_submit" });
     setStatus("sending");
     const result = await sendContactMessageAction({
       sender: String(data.get("sender") ?? "").trim(),

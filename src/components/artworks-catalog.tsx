@@ -6,6 +6,7 @@ import { ArtworkCard } from "@/components/artwork-card";
 import { useLocale } from "@/components/locale-provider";
 import { availabilityLabels, sortArtworks, type Artwork, type ArtworkSort } from "@/lib/catalog";
 import { artworkFilterTextKeys, emptyArtworkFilters, filterArtworks, getArtworkFilterOptions } from "@/lib/artwork-filters";
+import { markCatalogEntry, track } from "@/lib/analytics";
 
 const sortOptions: { value: ArtworkSort; label: string }[] = [
   { value: "order-desc", label: "sortDefault" },
@@ -25,6 +26,25 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
   const [restorationReady, setRestorationReady] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const filtersInitialized = useRef(false);
+
+  useEffect(() => {
+    markCatalogEntry();
+    track("catalog_view", {
+      sort: "order-desc",
+      active_filter_count: 0,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!filtersInitialized.current) {
+      filtersInitialized.current = true;
+      return;
+    }
+    track("filter_change", {
+      active_filter_count: artworkFilterTextKeys.filter((key) => Boolean(filters[key])).length + filters.tags.length,
+    });
+  }, [filters]);
 
   useLayoutEffect(() => {
     try {
@@ -103,10 +123,10 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
               <circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="22" y2="22" />
             </svg>
             <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder={t("search")} aria-label={t("searchLabel")} className="search-input" />
-            {searchQuery && <button type="button" onClick={() => setSearchQuery("")} className="search-clear" aria-label={t("clearSearch")}>✕</button>}
+            {searchQuery && <button type="button" data-analytics="catalog_clear_search" onClick={() => setSearchQuery("")} className="search-clear" aria-label={t("clearSearch")}>✕</button>}
           </div>
           <div className="catalog-filter" ref={filterRef}>
-          <button ref={toggleRef} type="button" className="filter-toggle" onClick={() => setFilterOpen((open) => !open)} aria-expanded={filterOpen} aria-controls="artwork-filters" aria-label={activeFilterCount ? `${t("filterWorks")}, ${t("activeFilters")}: ${activeFilterCount}` : t("filterWorks")}>
+          <button ref={toggleRef} type="button" className="filter-toggle" data-analytics="catalog_filter_open" onClick={() => setFilterOpen((open) => !open)} aria-expanded={filterOpen} aria-controls="artwork-filters" aria-label={activeFilterCount ? `${t("filterWorks")}, ${t("activeFilters")}: ${activeFilterCount}` : t("filterWorks")}>
             <SlidersHorizontal size={20} aria-hidden="true" />
             {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
           </button>
@@ -158,14 +178,14 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
               </details>}
             </div>
             <div className="filter-actions">
-              <button type="button" className="button button-secondary" onClick={() => setFilters(emptyArtworkFilters)}>{t("clearFilters")}</button>
-              <button type="button" className="button" onClick={() => { setFilterOpen(false); toggleRef.current?.focus(); }}>{t("close")}</button>
+              <button type="button" className="button button-secondary" data-analytics="catalog_clear_filters" onClick={() => setFilters(emptyArtworkFilters)}>{t("clearFilters")}</button>
+              <button type="button" className="button" data-analytics="catalog_filter_close" onClick={() => { setFilterOpen(false); toggleRef.current?.focus(); }}>{t("close")}</button>
             </div>
           </div>}
           </div>
           <label className="catalog-sort">
             <ArrowDownUp className="catalog-sort-icon" size={17} aria-hidden="true" />
-            <select aria-label={t("sort")} value={sort} onChange={(event) => setSort(event.target.value as ArtworkSort)}>
+            <select aria-label={t("sort")} value={sort} onChange={(event) => { const value = event.target.value as ArtworkSort; track("filter_change", { filter_name: "sort", filter_value: value }); setSort(value); }}>
               {sortOptions.map((option) => <option key={option.value} value={option.value}>{t(option.label)}</option>)}
             </select>
           </label>
@@ -183,7 +203,7 @@ export function ArtworksCatalog({ initialArtworks }: { initialArtworks: Artwork[
         {filteredArtworks.map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} />)}
       </div> : <div className="catalog-empty-search" role="status">
         <p>{t("noResults")}</p>
-        <button type="button" className="button button-secondary" onClick={() => { setSearchQuery(""); setFilters(emptyArtworkFilters); }}>{t("clearSearchFilters")}</button>
+        <button type="button" className="button button-secondary" data-analytics="catalog_clear_search_filters" onClick={() => { setSearchQuery(""); setFilters(emptyArtworkFilters); }}>{t("clearSearchFilters")}</button>
       </div>}
     </>
   );

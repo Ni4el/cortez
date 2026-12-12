@@ -25,7 +25,7 @@ export function ArtworkCard({ artwork, hideDetails = false }: { artwork: Artwork
 
   return (
     <article className="artwork-card" id={`artwork-${artwork.slug}`}>
-      <Link href={`/dziela/${artwork.slug}`} className="artwork-card-image" onClick={handleCardClick}>
+      <Link href={`/dziela/${artwork.slug}`} className="artwork-card-image" data-analytics="artwork_open" onClick={handleCardClick}>
         <Image
           src={artwork.thumbnail.src}
           alt={artwork.thumbnail.alt}
@@ -38,7 +38,7 @@ export function ArtworkCard({ artwork, hideDetails = false }: { artwork: Artwork
       {hideDetails ? null : <div className="artwork-card-copy">
         <div className="artwork-card-info">
           <h2 className="artwork-card-title" title={artwork.title}>
-            <Link href={`/dziela/${artwork.slug}`} onClick={handleCardClick}>
+            <Link href={`/dziela/${artwork.slug}`} data-analytics="artwork_open" onClick={handleCardClick}>
               {artwork.title}
             </Link>
           </h2>

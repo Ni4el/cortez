@@ -38,8 +38,8 @@ export default async function HomePage() {
           </h1>
           <p className="lede">{m.heroLead}</p>
           <div className="button-row">
-            <Link className="button" href="#dziela">{m.seeWorks}</Link>
-            {sectionVisibility.exhibitions && <Link className="button button-secondary" href="#wystawy">{m.exploreExhibitions}</Link>}
+            <Link className="button" href="#dziela" data-analytics="hero_view_works">{m.seeWorks}</Link>
+            {sectionVisibility.exhibitions && <Link className="button button-secondary" href="#wystawy" data-analytics="hero_exhibitions">{m.exploreExhibitions}</Link>}
           </div>
         </div>
       </section>
@@ -59,7 +59,7 @@ export default async function HomePage() {
           <h2>{m.gallery}</h2>
           <p>{m.galleryLead}</p>
           <div className="landing-about-actions">
-            <LandingLink className="button" href="/galeria">{m.chooseRoom}</LandingLink>
+            <LandingLink className="button" href="/galeria" data-analytics="home_gallery">{m.chooseRoom}</LandingLink>
           </div>
         </div>
       </section>}
@@ -72,7 +72,7 @@ export default async function HomePage() {
             <div className="artwork-grid">
               {featuredArtworks.slice(0, 3).map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} hideDetails />)}
               <div className="artwork-card discover-cell">
-                <Link className="button" href="/dziela">{m.discover}</Link>
+                <Link className="button" href="/dziela" data-analytics="home_catalog">{m.discover}</Link>
               </div>
             </div>
           </LandingArtworkReveal>
@@ -81,7 +81,7 @@ export default async function HomePage() {
 
       {sectionVisibility.exhibitions && <section className="landing-section landing-panel" id="wystawy">
         <div><p className="eyebrow">{m.artMeetings}</p><h2>{m.exhibitions}</h2><p>{m.exhibitionsLead}</p></div>
-        <LandingLink className="button" href="/wystawy">{m.exploreExhibitions} <span aria-hidden="true">→</span></LandingLink>
+        <LandingLink className="button" href="/wystawy" data-analytics="home_exhibitions">{m.exploreExhibitions} <span aria-hidden="true">→</span></LandingLink>
       </section>}
 
       <section className="landing-section landing-about" id="o-autorze">
@@ -99,7 +99,7 @@ export default async function HomePage() {
           <h2>{m.about}</h2>
           <p>{m.aboutLead}</p>
           <div className="landing-about-actions">
-            <LandingLink className="button" href="/o-artyscie">{m.moreAbout}</LandingLink>
+            <LandingLink className="button" href="/o-artyscie" data-analytics="home_about">{m.moreAbout}</LandingLink>
           </div>
         </div>
       </section>
@@ -115,7 +115,7 @@ export default async function HomePage() {
           <h2>{m.order}</h2>
           <p>{m.orderLead}</p>
           <div className="landing-about-actions">
-            <LandingLink className="button" href="/zamow">{m.orderInfo}</LandingLink>
+            <LandingLink className="button" href="/zamow" data-analytics="home_order">{m.orderInfo}</LandingLink>
           </div>
         </div>
         <div className="landing-about-image landing-order-image">

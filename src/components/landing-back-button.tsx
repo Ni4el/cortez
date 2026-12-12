@@ -42,6 +42,7 @@ export function LandingBackButton({ defaultHash = "" }: LandingBackButtonProps) 
       href={returnHref}
       onClick={handleClick}
       className="back-arrow"
+      data-analytics="back"
       aria-label={t("back")}
       title={t("back")}
     >

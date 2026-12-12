@@ -30,7 +30,7 @@ export function SideNavigation() {
 
   return (
     <>
-      <button className="menu-icon" type="button" aria-label={t("openNav")} aria-expanded={open} onClick={() => setOpen(true)}>
+      <button className="menu-icon" type="button" data-analytics="nav_open" aria-label={t("openNav")} aria-expanded={open} onClick={() => setOpen(true)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
       </button>
       {open ? <div className="side-nav-backdrop" onClick={() => setOpen(false)} /> : null}
@@ -39,10 +39,10 @@ export function SideNavigation() {
           <Link className="side-nav-wordmark" href="/" aria-label={t("home")} onClick={() => setOpen(false)}>
             <Image src="/media/cortez_podpis-256.webp" alt="" width={64} height={64} unoptimized />
           </Link>
-          <button type="button" aria-label={t("closeNav")} onClick={() => setOpen(false)}>×</button>
+          <button type="button" data-analytics="nav_close" aria-label={t("closeNav")} onClick={() => setOpen(false)}>×</button>
         </div>
         <nav>
-          {links.map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{t(label)}</Link>)}
+          {links.map(([href, label]) => <Link key={href} href={href} data-analytics={`nav_${label}`} onClick={() => setOpen(false)}>{t(label)}</Link>)}
         </nav>
       </aside>
     </>

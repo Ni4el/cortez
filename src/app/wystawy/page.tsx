@@ -35,7 +35,7 @@ export default async function ExhibitionsPage() {
           const start = formatDate(language.locale, exhibition.startDate);
           const end = formatDate(language.locale, exhibition.endDate);
           const dates = start && end ? `${start} — ${end}` : start || end;
-          return <Link className="exhibition-card" href={`/wystawy/${exhibition.slug}`} key={exhibition.id}>
+          return <Link className="exhibition-card" href={`/wystawy/${exhibition.slug}`} data-analytics="exhibition_open" key={exhibition.id}>
             {exhibition.image ? <Image className="exhibition-image" src={exhibition.image.src} alt={exhibition.image.alt} width={exhibition.image.width} height={exhibition.image.height} unoptimized /> : <div className="exhibition-image exhibition-image-placeholder" aria-hidden="true" />}
             <div className="exhibition-copy">
               <h2>{exhibition.title}</h2>

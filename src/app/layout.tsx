@@ -5,6 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 import { BackToTop } from "@/components/back-to-top";
 import { ArtworkScrollRestorer } from "@/components/artwork-scroll-restorer";
 import { LocaleProvider } from "@/components/locale-provider";
+import { AnalyticsProvider } from "@/components/analytics-provider";
+import { ConsentProvider } from "@/components/consent-provider";
 import { getRequestPreferences } from "@/lib/i18n.server";
 import "./globals.css";
 
@@ -38,6 +40,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body>
         <LocaleProvider {...preferences}>
+        <ConsentProvider>
+        <AnalyticsProvider>
         <a className="skip-link" href="#main-content">{preferences.messages.skip}</a>
         <ArtworkScrollRestorer />
         <div className="site-shell">
@@ -46,6 +50,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <BackToTop />
           <SiteFooter />
         </div>
+        </AnalyticsProvider>
+        </ConsentProvider>
         </LocaleProvider>
       </body>
     </html>

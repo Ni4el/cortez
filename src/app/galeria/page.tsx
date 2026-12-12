@@ -33,7 +33,7 @@ export default async function GalleryPage() {
                 <h2>{m[room.slug] ?? room.label ?? m.room}</h2>
                 {!room.isPublished ? <p>{m.roomPreparing}</p> : null}
               </div>
-              {room.isPublished ? <Link className="button" href={`/galeria/${room.slug}`}>{m.enterRoom}</Link> : <span className="status status-private">{m.unavailable}</span>}
+              {room.isPublished ? <Link className="button" href={`/galeria/${room.slug}`} data-analytics="room_open">{m.enterRoom}</Link> : <span className="status status-private">{m.unavailable}</span>}
             </div>
           </li>
         ))}

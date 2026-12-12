@@ -2,6 +2,7 @@
 
 > Wersja: 2.0  
 > Data aktualizacji: 12.12.2026  
+> Status: fundament, lejek rezerwacji, panel raportowy, eksport CSV, podstawowe zaangażowanie oraz mechanizm zgód i banner cookies zaimplementowane. GA4 i trwały `visitor_key` pozostają do wdrożenia po decyzji prawnej.  
 > Cel: wdrożenie pierwszoosobowej analityki dla publicznej części sklepu internetowego z obrazami, z wykorzystaniem obecnej architektury Next.js i Supabase.
 
 Dokument rozwija pierwotny projekt. Zachowuje jego główne założenia (własna analityka, Supabase, panel administratora i możliwość późniejszej integracji z GA4), ale doprecyzowuje identyfikację sesji, zakres zbieranych zdarzeń, prywatność, jakość danych i raporty biznesowe.
@@ -1083,14 +1084,27 @@ Przed produkcyjnym uruchomieniem należy wykonać testy:
 ### Nowe
 
 ```text
-supabase/migrations/202612120004_analytics.sql
+supabase/migrations/202612120008_analytics.sql
+supabase/migrations/202612120009_analytics_reports.sql
+supabase/migrations/202612120010_analytics_consent.sql
 supabase/functions/analytics/index.ts
 supabase/functions/analytics/core.ts
 supabase/functions/analytics/cors.ts
 supabase/functions/analytics/deno.json
+supabase/functions/analytics-consent/index.ts
+supabase/functions/analytics-consent/core.ts
+supabase/functions/analytics-consent/cors.ts
+supabase/functions/analytics-consent/deno.json
 src/lib/analytics.ts
+src/lib/consent-client.ts
 src/components/analytics-provider.tsx
 src/components/admin-analytics.tsx
+src/components/artwork-view-tracker.tsx
+src/components/gallery-view-tracker.tsx
+src/components/consent-provider.tsx
+src/components/cookie-settings-button.tsx
+src/i18n/consent.json
+tests/fixtures/analytics-rls.sql
 ```
 
 ### Zmiany
@@ -1105,6 +1119,27 @@ supabase/config.toml                // [functions.analytics]
 ```
 
 Dodatkowe komponenty mogą otrzymać stabilne atrybuty `data-analytics`, jeśli ich kliknięcia są istotne biznesowo.
+
+### 14.1. Wdrożenie
+
+```bash
+supabase db push --remote
+supabase functions deploy analytics --use-api --no-verify-jwt
+supabase functions deploy analytics-consent --use-api --no-verify-jwt
+```
+
+W Supabase Edge Function Secrets ustaw losowy `ANALYTICS_RATE_SALT`. Opcjonalnie, gdy dostępny jest `pg_cron`, uruchom:
+
+```text
+supabase/operations/enable-analytics-retention-cron.sql
+```
+
+Na końcu wdróż aplikację Next.js. W środowisku lokalnym analityka jest domyślnie wyłączona; do testów ustaw:
+
+```env
+NEXT_PUBLIC_ANALYTICS_ENABLED=true
+```
+
 
 ---
 

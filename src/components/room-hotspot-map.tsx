@@ -30,7 +30,7 @@ export function RoomHotspotMap({ room }: { room: Room }) {
                 : null;
             if (!href) return null;
             return (
-              <a key={hotspot.id} className="room-hotspot-link" href={href} aria-label={hotspot.label}>
+              <a key={hotspot.id} className="room-hotspot-link" href={href} aria-label={hotspot.label} data-analytics={hotspot.type === "artwork" ? "artwork_open" : "room_open"}>
                 <polygon className="room-hotspot-polygon" points={points}>
                   <title>{hotspot.label}</title>
                 </polygon>

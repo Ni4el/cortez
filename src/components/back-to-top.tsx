@@ -16,5 +16,5 @@ export function BackToTop() {
 
   if (!visible) return null;
 
-  return <button className="back-to-top" type="button" aria-label={t("backToTop")} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑</button>;
+  return <button className="back-to-top" type="button" aria-label={t("backToTop")} data-analytics="back_to_top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑</button>;
 }

@@ -9,7 +9,7 @@ export function LanguageToggle() {
   const [open, setOpen] = useState(false);
   return (
     <div className={`language-picker${open ? " is-open" : ""}`} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }} onMouseLeave={() => setOpen(false)}>
-      <button type="button" className="language-current" aria-label={t("languageCurrency")} aria-expanded={open} aria-controls="language-options" onClick={() => setOpen((value) => !value)}>{language.code.toUpperCase()}</button>
+      <button type="button" className="language-current" data-analytics="language_menu" aria-label={t("languageCurrency")} aria-expanded={open} aria-controls="language-options" onClick={() => setOpen((value) => !value)}>{language.code.toUpperCase()}</button>
       <div className="language-options" id="language-options">
         <div className="language-column" role="group" aria-label={t("language")}>
           <span>{t("language")}</span>

@@ -39,7 +39,7 @@ export function ThemeToggle() {
 
   const isLight = theme === "light";
   return (
-    <button className="theme-toggle" type="button" onClick={toggleTheme} aria-pressed={isLight} aria-label={isLight ? t("darkMode") : t("lightMode")}>
+    <button className="theme-toggle" type="button" data-analytics="theme_toggle" onClick={toggleTheme} aria-pressed={isLight} aria-label={isLight ? t("darkMode") : t("lightMode")}>
       <span aria-hidden="true">{isLight ? "☾" : "☼"}</span>
       <span>{isLight ? t("dark") : t("light")}</span>
     </button>

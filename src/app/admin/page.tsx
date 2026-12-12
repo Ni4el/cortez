@@ -9,6 +9,7 @@ import { AdminAhg36 } from "@/components/admin-ahg36";
 import { AdminLandingFeatured } from "@/components/admin-landing";
 import { AdminPublishQueue } from "@/components/admin-publish-queue";
 import { AdminRoomHotspotEditor } from "@/components/admin-room-hotspot-editor";
+import { AdminAnalytics } from "@/components/admin-analytics";
 import { revalidateArtworkCatalog, revalidateExhibitions } from "@/app/admin/actions";
 import { sortCurrencies } from "@/lib/locale-values";
 import { availabilityLabels, formatPrice, type Artwork as CatalogArtwork } from "@/lib/catalog";
@@ -36,7 +37,7 @@ type Reservation = {
   currency_code: string | null;
   artworks?: { title: string | null; size: string | null; slug: string | null } | { title: string | null; size: string | null; slug: string | null }[] | null;
 };
-type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "orders" | "landing" | "publish" | "currencies" | "ahg36";
+type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "orders" | "landing" | "publish" | "currencies" | "ahg36" | "analytics";
 
 const artworkSections: { id: Section; label: string }[] = [
   { id: "photos", label: "Katalog" },
@@ -50,6 +51,7 @@ const sections: { id: Section; label: string }[] = [
   { id: "gallery", label: "Galeria" },
   { id: "exhibitions", label: "Wystawy" },
   { id: "orders", label: "Zamówienia" },
+  { id: "analytics", label: "Analityka" },
   { id: "currencies", label: "Języki i waluty" },
   { id: "ahg36", label: "Synchronizacja AHG36" },
 ];
@@ -69,26 +71,6 @@ function slugify(value: string) {
 
 function messageFrom(error: { message?: string } | null, fallback: string) {
   return error?.message || fallback;
-}
-
-type AdminScrollSnapshot = { y: number; anchorId: string | null; anchorTop: number | null };
-
-function captureAdminScroll(artworkId?: string): AdminScrollSnapshot {
-  const anchorId = artworkId ? `admin-artwork-${artworkId}` : null;
-  const anchor = anchorId ? document.getElementById(anchorId) : null;
-  return { y: window.scrollY, anchorId, anchorTop: anchor?.getBoundingClientRect().top ?? null };
-}
-
-function restoreAdminScroll(snapshot: AdminScrollSnapshot) {
-  window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-    const anchor = snapshot.anchorId ? document.getElementById(snapshot.anchorId) : null;
-    if (anchor && snapshot.anchorTop != null) {
-      const delta = anchor.getBoundingClientRect().top - snapshot.anchorTop;
-      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: "instant" });
-      return;
-    }
-    window.scrollTo({ top: snapshot.y, behavior: "instant" });
-  }));
 }
 
 function ImageField({ label = "Zdjęcia", id, current, multiple = false, onChange }: { label?: string; id: string; current?: string; multiple?: boolean; onChange: (files: File[]) => void }) {
@@ -156,6 +138,15 @@ export default function AdminPage() {
   const [editingExhibition, setEditingExhibition] = useState<Exhibition | null>(null);
   const [exhibitionForm, setExhibitionForm] = useState<Record<string, string | boolean>>(emptyExhibition);
   const [exhibitionFiles, setExhibitionFiles] = useState<File[]>([]);
+  const artworkDialogRef = useRef<HTMLDivElement>(null);
+  const editorTriggerRef = useRef<HTMLElement | null>(null);
+  const busyRef = useRef(busy);
+
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
+
+  const artworkEditorOpen = Boolean(editingArtwork || isCreatingArtwork);
 
   const adminPriceCurrency = currencies.some((currency) => currency.code === adminPriceCurrencyState)
     ? adminPriceCurrencyState
@@ -235,17 +226,6 @@ export default function AdminPage() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [adminFilterOpen]);
-
-  useEffect(() => {
-    if (adminArtworkView !== "grid" || (!editingArtwork && !isCreatingArtwork)) return;
-    const timer = window.setTimeout(() => {
-      document.getElementById("admin-artwork-editor")?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        block: "start",
-      });
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [adminArtworkView, editingArtwork, isCreatingArtwork]);
 
   const verifyAndLoad = useCallback(async function verifyAndLoad() {
     if (!supabase) { setError("Brakuje NEXT_PUBLIC_SUPABASE_URL lub NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY w pliku .env.local."); setChecking(false); return; }
@@ -334,7 +314,7 @@ export default function AdminPage() {
     }
   }
 
-  function resetArtworkForm() {
+  const resetArtworkForm = useCallback(function resetArtworkForm() {
     setEditingArtwork(null);
     setIsCreatingArtwork(false);
     setArtworkForm(emptyArtwork);
@@ -344,7 +324,33 @@ export default function AdminPage() {
     setArtworkFiles([]);
     setWallViewFile(null);
     setFileResetKey((prev) => prev + 1);
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!artworkEditorOpen) return;
+    const dialog = artworkDialogRef.current;
+    editorTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    const previousPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`;
+    dialog?.focus({ preventScroll: true });
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || busyRef.current) return;
+      event.preventDefault();
+      resetArtworkForm();
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      document.body.style.paddingRight = previousPaddingRight;
+      const trigger = editorTriggerRef.current;
+      editorTriggerRef.current = null;
+      if (trigger && document.contains(trigger)) trigger.focus({ preventScroll: true });
+    };
+  }, [artworkEditorOpen, resetArtworkForm]);
 
   const editArtwork = useCallback(function editArtwork(artwork: Artwork) {
     setEditingArtwork(artwork);
@@ -381,7 +387,6 @@ export default function AdminPage() {
   async function saveArtwork(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); clearMessages(); setBusy(true);
     if (!supabase) { setBusy(false); return; }
-    const scrollSnapshot = captureAdminScroll(editingArtwork?.id);
     let createdArtworkId: string | undefined;
     const previousImageId = editingArtwork?.image_id ?? null;
     const uploadedPaths: string[] = [];
@@ -462,7 +467,6 @@ export default function AdminPage() {
       await revalidateArtworkCatalog();
       resetArtworkForm();
       await verifyAndLoad();
-      restoreAdminScroll(scrollSnapshot);
     } catch (cause) {
       const messages = [messageFrom(cause as { message?: string }, "Nie udało się zapisać dzieła.")];
       if (editingArtwork && primaryImageUpdated) {
@@ -927,7 +931,7 @@ export default function AdminPage() {
 
   function renderArtworkEditor() {
     return <>
-      <form className="admin-form admin-editor admin-artwork-editor" onSubmit={saveArtwork} autoComplete="off"><h2>{editingArtwork ? "Edycja dzieła" : "Nowe dzieło"}</h2>
+      <form className="admin-form admin-editor admin-artwork-editor" id="admin-artwork-editor" onSubmit={saveArtwork} autoComplete="off"><h2 id="admin-artwork-editor-title">{editingArtwork ? "Edycja dzieła" : "Nowe dzieło"}</h2>
         <div className={`admin-artwork-images-row${editingArtwork ? "" : " is-single"}`}>
           <ImageField id="artwork-image" key={`artwork-image-${editingArtwork?.id ?? "new"}-${fileResetKey}`} multiple onChange={setArtworkFiles} />
           {editingArtwork && <div className="admin-image-list"><h3>Zdjęcia zapisane przy dziele</h3>{media.filter((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")).sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)).map((asset) => { const src = supabase?.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path).data.publicUrl; return <article className="admin-image-row" key={asset.id}>{src && <Image src={src} alt={String(asset.alt_text ?? "")} width={88} height={88} unoptimized />}<span>{asset.role === "thumbnail" ? "Główne" : "Dodatkowe"}</span><button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => void removeArtworkImage(editingArtwork!, asset)}>Usuń zdjęcie</button></article>; })}{!media.some((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")) && <p>To dzieło nie ma jeszcze zapisanych zdjęć.</p>}</div>}
@@ -1114,15 +1118,13 @@ export default function AdminPage() {
             <button type="button" className={adminArtworkView === "list" ? "is-active" : ""} aria-pressed={adminArtworkView === "list"} onClick={() => setAdminArtworkView("list")}><List size={15} aria-hidden="true" /> Lista</button>
           </div>
         </div>
-        {(isCreatingArtwork || (editingArtwork && adminArtworkView === "grid")) && <div className="admin-artwork-expanded admin-artwork-editor-panel" id="admin-artwork-editor">{renderArtworkEditor()}</div>}
         {adminArtworkView === "grid" ? (
           <div className="admin-artwork-grid">
             {filteredAdminArtworks.map((artwork) => {
               const title = artwork.title || artwork.slug;
               const meta = [artwork.year, artwork.size, formatAdminPrice(artwork.price), artwork.publicationStatus].filter(Boolean).join(" · ");
-              const isEditing = editingArtwork?.id === artwork.id;
-              return <article id={`admin-artwork-${artwork.id}`} className={`artwork-card admin-artwork-card${isEditing ? " is-editing" : ""}`} key={artwork.id}>
-                <button type="button" className="artwork-card-image admin-artwork-card-image" onClick={() => isEditing ? resetArtworkForm() : editArtwork(artwork.raw)} aria-label={`${isEditing ? "Zwiń edycję dzieła" : "Edytuj dzieło"}: ${title}`}>
+              return <article id={`admin-artwork-${artwork.id}`} className="artwork-card admin-artwork-card" key={artwork.id}>
+                <button type="button" className="artwork-card-image admin-artwork-card-image" onClick={() => editArtwork(artwork.raw)} aria-label={`Edytuj dzieło: ${title}`}>
                   {artwork.thumbnail ? <Image src={artwork.thumbnail.src} alt={artwork.thumbnail.alt} width={artwork.thumbnail.width} height={artwork.thumbnail.height} sizes="(max-width: 700px) 50vw, (max-width: 1200px) 25vw, 16vw" unoptimized /> : <span className="admin-artwork-card-placeholder">Brak zdjęcia</span>}
                 </button>
                 <div className="artwork-card-copy admin-artwork-card-copy">
@@ -1133,7 +1135,7 @@ export default function AdminPage() {
                   <span className={`status status-${artwork.availability}`}>{availabilityLabels[artwork.availability]}</span>
                 </div>
                 <div className="admin-artwork-card-actions">
-                  <button type="button" className="admin-button" aria-expanded={isEditing} onClick={() => isEditing ? resetArtworkForm() : editArtwork(artwork.raw)}>{isEditing ? "Zwiń" : "Edytuj"}</button>
+                  <button type="button" className="admin-button" aria-haspopup="dialog" onClick={() => editArtwork(artwork.raw)}>Edytuj</button>
                   <a className="admin-button" href={`/dziela/${artwork.slug}`} target="_blank" rel="noreferrer">Podgląd</a>
                   <button type="button" className="admin-button admin-danger" onClick={() => void removeArtwork(artwork.raw)}>Usuń</button>
                 </div>
@@ -1143,10 +1145,8 @@ export default function AdminPage() {
         ) : (
           <div className="admin-list">{filteredAdminArtworks.map((artwork) => {
             const src = artwork.thumbnail?.src ?? null;
-            const isExpanded = editingArtwork?.id === artwork.id;
-            return <article id={`admin-artwork-${artwork.id}`} className={`admin-artwork-record${isExpanded ? " is-expanded" : ""}`} key={artwork.id}>
-              <div className="admin-row">{src && <span className="admin-artwork-thumbnail"><Image src={src} alt="" width={64} height={64} unoptimized /><span className="admin-artwork-preview"><Image src={src} alt={`Powiększony podgląd: ${artwork.title || artwork.slug}`} width={360} height={360} unoptimized /></span></span>}<div><strong>{artwork.title || artwork.slug}</strong><small>Kolejność: {String(artwork.order ?? 0)} · {artwork.slug} · {artwork.publicationStatus}</small></div><button className="admin-button" type="button" aria-expanded={isExpanded} onClick={() => isExpanded ? resetArtworkForm() : editArtwork(artwork.raw)}>{isExpanded ? "Zwiń" : "Edytuj"}</button><button className="admin-button admin-danger" type="button" onClick={() => void removeArtwork(artwork.raw)}>Usuń</button></div>
-              {isExpanded && <div className="admin-artwork-expanded">{renderArtworkEditor()}</div>}
+            return <article id={`admin-artwork-${artwork.id}`} className="admin-artwork-record" key={artwork.id}>
+              <div className="admin-row">{src && <span className="admin-artwork-thumbnail"><Image src={src} alt="" width={64} height={64} unoptimized /><span className="admin-artwork-preview"><Image src={src} alt={`Powiększony podgląd: ${artwork.title || artwork.slug}`} width={360} height={360} unoptimized /></span></span>}<div><strong>{artwork.title || artwork.slug}</strong><small>Kolejność: {String(artwork.order ?? 0)} · {artwork.slug} · {artwork.publicationStatus}</small></div><button className="admin-button" type="button" aria-haspopup="dialog" onClick={() => editArtwork(artwork.raw)}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeArtwork(artwork.raw)}>Usuń</button></div>
             </article>;
           })}</div>
         )}
@@ -1470,9 +1470,25 @@ export default function AdminPage() {
     </div>}
     {section === "exhibitions" && !editingExhibition && <p className="admin-help">Aby dodać tłumaczenia, zapisz wystawę i wybierz „Edytuj”.</p>}
     {section === "exhibitions" && editingExhibition && <AdminTranslations key={`exhibition-${editingExhibition.id}`} kind="exhibition" id={editingExhibition.id} />}
+    {section === "analytics" && <AdminAnalytics />}
     {section === "landing" && <AdminLandingFeatured artworks={artworks} />}
     {section === "publish" && <AdminPublishQueue artworks={artworks} />}
     {section === "currencies" && <AdminCurrencySettings onChange={() => { void verifyAndLoad(); }} />}
     {section === "ahg36" && <AdminAhg36 artworks={artworks.map((item) => ({ id: item.id, title: item.title, availability: typeof item.availability === "string" ? item.availability : null }))} prices={artworkPrices} onRefresh={verifyAndLoad} onOpenArtwork={(id) => { const artwork = artworks.find((item) => item.id === id); if (artwork) { setSection("photos"); editArtwork(artwork); } }} />}
+    {section === "photos" && artworkEditorOpen && (
+      <div className="admin-modal">
+        <div
+          className="admin-modal-panel admin-artwork-modal-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-artwork-editor-title"
+          ref={artworkDialogRef}
+          tabIndex={-1}
+        >
+          <button type="button" className="admin-modal-close" aria-label="Zamknij edytor dzieła" disabled={busy} onClick={resetArtworkForm}>×</button>
+          {renderArtworkEditor()}
+        </div>
+      </div>
+    )}
   </section>;
 }

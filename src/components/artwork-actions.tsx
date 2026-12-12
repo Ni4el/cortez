@@ -6,6 +6,7 @@ import { useLocale } from "@/components/locale-provider";
 import { hasBankDetails, orderConfig } from "@/lib/order-config";
 import { reserveArtworkAction } from "@/app/dziela/actions";
 import { sendInquiryAction, sendReservationEmailAction } from "@/app/mail-actions";
+import { getCatalogAge, track } from "@/lib/analytics";
 
 type ArtworkActionsProps = {
   mode: "buy" | "inquire";
@@ -59,6 +60,9 @@ export function ArtworkActions({ mode, slug, title, size }: ArtworkActionsProps)
   }, [open]);
 
   function closeDialog() {
+    if (mode === "buy" && !reservation && open) {
+      track("buy_cancel", { artwork_slug: slug, stage: "form" });
+    }
     setOpen(false);
     if (reservation) {
       setReservation(null);
@@ -90,12 +94,15 @@ export function ArtworkActions({ mode, slug, title, size }: ArtworkActionsProps)
     event.preventDefault();
     setBusy(true);
     setError("");
+    track("reservation_submit", { artwork_slug: slug });
     const result = await reserveArtworkAction(slug, email, language.locale, currency);
     setBusy(false);
     if (!result.ok) {
+      track("reservation_error", { artwork_slug: slug, error_code: result.error.slice(0, 160) });
       setError(`${t("reservationError")} ${result.error}`);
       return;
     }
+    track("reservation_success", { artwork_slug: slug });
     const nextReservation = result.reservation as Reservation;
     setReservation(nextReservation);
     setEmailStatus("sending");
@@ -108,6 +115,7 @@ export function ArtworkActions({ mode, slug, title, size }: ArtworkActionsProps)
     setBusy(true);
     setInquiryError("");
     setEmailStatus("sending");
+    track("inquiry_submit", { artwork_slug: slug });
     const result = await sendInquiryAction({ email, subject, message, title, size, slug, locale: language.locale });
     setBusy(false);
     if (!result.ok) {
@@ -119,9 +127,21 @@ export function ArtworkActions({ mode, slug, title, size }: ArtworkActionsProps)
     setEmailStatus("sent");
   }
 
+  function openAction() {
+    setError("");
+    setMessage("");
+    setInquiryError("");
+    setEmailStatus("idle");
+    track(mode === "buy" ? "buy_open" : "inquiry_open", {
+      artwork_slug: slug,
+      ...(mode === "buy" ? { session_catalog_age_ms: getCatalogAge() } : {}),
+    });
+    setOpen(true);
+  }
+
   return (
     <>
-      <button type="button" className="button" onClick={() => { setError(""); setMessage(""); setInquiryError(""); setEmailStatus("idle"); setOpen(true); }}>{t(mode === "buy" ? "buyArtwork" : "inquireArtwork")}</button>
+      <button type="button" className="button" onClick={openAction}>{t(mode === "buy" ? "buyArtwork" : "inquireArtwork")}</button>
       {open ? <div className="order-modal" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) closeDialog(); }}>
         <div className="order-modal-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
           {mode === "buy" ? (

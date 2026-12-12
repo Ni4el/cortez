@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { ArtworkActions } from "@/components/artwork-actions";
+import { ArtworkViewTracker } from "@/components/artwork-view-tracker";
 import { ArtworkImageViewer } from "@/components/artwork-image-viewer";
 import { ArtworkBackButton } from "@/components/artwork-back-button";
 import { formatPrice } from "@/lib/catalog";
@@ -23,6 +24,7 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
 
   return (
     <article className="artwork-page">
+      <ArtworkViewTracker slug={artwork.slug} />
       <div className="about-header">
         <ArtworkBackButton />
         <p className="eyebrow">{m.artwork}</p>
@@ -30,7 +32,7 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
       <div className="artwork-layout">
         <div className="artwork-view">
           {galleryImages.length ? (
-            <ArtworkImageViewer images={galleryImages} />
+            <ArtworkImageViewer images={galleryImages} artworkSlug={artwork.slug} />
           ) : <p className="media-unavailable">{m.mediaUnavailable}</p>}
         </div>
         <div className="artwork-details">

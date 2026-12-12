@@ -18,6 +18,14 @@ type AdminDatabase = {
         Args: { p_artwork_id: string; p_email: string; p_price_amount?: number | null; p_currency_code?: string | null };
         Returns: Record<string, unknown> | null;
       };
+      analytics_summary: {
+        Args: { p_from: string; p_to: string; p_language?: string | null; p_currency?: string | null; p_device?: string | null; p_source?: string | null };
+        Returns: Record<string, unknown> | null;
+      };
+      analytics_recent_events: {
+        Args: { p_from: string; p_to: string; p_language?: string | null; p_currency?: string | null; p_device?: string | null; p_source?: string | null; p_limit?: number };
+        Returns: Record<string, unknown> | null;
+      };
     };
     Enums: Record<string, string>;
     CompositeTypes: Record<string, never>;

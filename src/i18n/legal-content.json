@@ -206,6 +206,15 @@
             ]
           },
           {
+            "id": "analityka",
+            "title": "Analityka wewnętrzna",
+            "paragraphs": [
+              "Prowadzimy własną, pierwszoosobową analitykę ruchu, aby lepiej rozumieć korzystanie z serwisu. Zapisujemy identyfikator sesji w pamięci sesyjnej przeglądarki, informacje o odwiedzonych podstronach, kliknięcia w oznaczone elementy interfejsu, język, walutę oraz typ urządzenia.",
+              "Nie zapisujemy adresów e-mail, treści formularzy, surowych adresów IP ani pełnych danych kontaktowych. Adres IP może być wykorzystany wyłącznie przejściowo do ograniczania nadużyć i nie jest przechowywany w tabelach analitycznych.",
+              "Dane analityczne są przechowywane przez ograniczony czas i dostępne wyłącznie administratorowi serwisu. Nie łączymy ich z danymi osobowymi ani nie wykorzystujemy do profilowania reklamowego."
+            ]
+          },
+          {
             "id": "profilowanie",
             "title": "Zautomatyzowane decyzje",
             "paragraphs": [

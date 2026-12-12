@@ -3,3 +3,9 @@ verify_jwt = false
 
 [functions.mail]
 verify_jwt = false
+
+[functions.analytics]
+verify_jwt = false
+
+[functions.analytics-consent]
+verify_jwt = false

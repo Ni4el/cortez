@@ -6,6 +6,7 @@ import { getPublicRoom } from "@/lib/catalog.server";
 import { getRequestPreferences } from "@/lib/i18n.server";
 import { sectionVisibility } from "@/lib/site-sections";
 import { RoomHotspotMap } from "@/components/room-hotspot-map";
+import { GalleryViewTracker } from "@/components/gallery-view-tracker";
 
 type RoomPageProps = { params: Promise<{ roomId: string }> };
 
@@ -21,6 +22,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
     const viewImage = <Image className="room-image" src={room.image.src} alt={room.image.alt} width={room.image.width} height={room.image.height} priority unoptimized />;
     return (
       <section className="room-page view-page" aria-labelledby="room-title">
+        <GalleryViewTracker kind="view" slug={room.slug} artworkSlug={room.artworkSlug} />
         <div className="about-header">
           <Link className="back-arrow" href={room.parentRoomSlug ? `/galeria/${room.parentRoomSlug}` : "/galeria"} aria-label={m.allRooms}>
             <ArrowLeft size={16} strokeWidth={1.6} className="back-arrow-icon" />
@@ -43,6 +45,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
 
   return (
     <section className="room-page" aria-labelledby="room-title">
+      <GalleryViewTracker kind="room" slug={room.slug} />
       <div className="about-header">
         <Link className="back-arrow" href={room.parentRoomSlug ? `/galeria/${room.parentRoomSlug}` : "/galeria"} aria-label={m.allRooms}>
           <ArrowLeft size={16} strokeWidth={1.6} className="back-arrow-icon" />
