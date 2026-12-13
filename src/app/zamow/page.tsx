@@ -23,13 +23,13 @@ type OrderContent = {
   sections: { title: string; paragraphs: string[] }[];
 };
 
-const orderImageVersion = "20261208";
+const orderImageVersion = "20261213";
 const sectionImages = [
   { src: `/media/order/obraz_na_zamowienie.webp?v=${orderImageVersion}`, width: 1000, height: 1200 },
-  { src: `/media/order/dostawa.webp?v=${orderImageVersion}`, width: 1000, height: 1260 },
-  { src: `/media/order/rama_.webp?v=${orderImageVersion}`, width: 1200, height: 800 },
-  { src: `/media/order/autentycznosc.webp?v=${orderImageVersion}`, width: 750, height: 1000, fullHeight: true },
   { src: `/media/order/na_zywo.webp?v=${orderImageVersion}`, width: 842, height: 1000 },
+  { src: `/media/order/rama_.webp?v=${orderImageVersion}`, width: 1200, height: 800 },
+  { src: `/media/order/certyfikat.png?v=${orderImageVersion}`, width: 1200, height: 1697, fullHeight: true },
+  { src: `/media/order/dostawa.webp?v=${orderImageVersion}`, width: 1000, height: 1260 },
 ] as const;
 
 export const generateMetadata = () => getLocalizedMetadata("order");

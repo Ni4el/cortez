@@ -10,9 +10,12 @@ import { AdminLandingFeatured } from "@/components/admin-landing";
 import { AdminPublishQueue } from "@/components/admin-publish-queue";
 import { AdminRoomHotspotEditor } from "@/components/admin-room-hotspot-editor";
 import { AdminAnalytics } from "@/components/admin-analytics";
+import { AdminCatalogs } from "@/components/admin-catalogs";
+import { AdminHoverImage } from "@/components/admin-hover-image";
 import { revalidateArtworkCatalog, revalidateExhibitions } from "@/app/admin/actions";
 import { sortCurrencies } from "@/lib/locale-values";
 import { availabilityLabels, formatPrice, type Artwork as CatalogArtwork } from "@/lib/catalog";
+import { formatArtworkCount } from "@/lib/dimension-catalogs";
 import { artworkFilterTextKeys, emptyArtworkFilters, filterArtworks, getArtworkFilterOptions, type ArtworkFilters } from "@/lib/artwork-filters";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -20,6 +23,7 @@ type Row = Record<string, string | number | boolean | null | undefined>;
 type Artwork = Row & { id: string; slug: string; title: string | null; image_id: string | null };
 type AdminCatalogArtwork = CatalogArtwork & { raw: Artwork; publicationStatus: string };
 type Tag = Row & { id: string; name: string };
+type CatalogConfig = { tag_id: string; label: string | null; sort_order: number };
 type Room = Row & { id: string; slug: string; label: string | null; parent_room_id: string | null; is_primary: boolean; kind: "room" | "view"; artwork_id: string | null };
 type Exhibition = Row & { id: string; slug: string; title: string };
 type Media = Row & { id: string; artwork_id: string | null; room_id: string | null; exhibition_id: string | null; storage_bucket: string; storage_path: string; role: string; width: number | null; height: number | null; alt_text: string | null; is_public: boolean };
@@ -37,10 +41,11 @@ type Reservation = {
   currency_code: string | null;
   artworks?: { title: string | null; size: string | null; slug: string | null } | { title: string | null; size: string | null; slug: string | null }[] | null;
 };
-type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "orders" | "landing" | "publish" | "currencies" | "ahg36" | "analytics";
+type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "orders" | "landing" | "publish" | "currencies" | "ahg36" | "analytics" | "catalogs";
 
 const artworkSections: { id: Section; label: string }[] = [
-  { id: "photos", label: "Katalog" },
+  { id: "photos", label: "Lista" },
+  { id: "catalogs", label: "Katalogi" },
   { id: "tags", label: "Tagi" },
   { id: "authors", label: "Autorzy" },
   { id: "landing", label: "Dzieła na start" },
@@ -97,10 +102,11 @@ export default function AdminPage() {
   const adminFilterRef = useRef<HTMLDivElement>(null);
   const adminFilterToggleRef = useRef<HTMLButtonElement>(null);
   const [tags, setTags] = useState<Tag[]>([]);
+  const [catalogConfigs, setCatalogConfigs] = useState<CatalogConfig[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [exhibitions, setExhibitions] = useState<Exhibition[]>([]);
   const [media, setMedia] = useState<Media[]>([]);
-  const [artworkTags, setArtworkTags] = useState<{ artwork_id: string; tag_id: string }[]>([]);
+  const [artworkTags, setArtworkTags] = useState<{ artwork_id: string; tag_id: string; is_visible?: boolean }[]>([]);
   const [currencies, setCurrencies] = useState<Database["public"]["Tables"]["currencies"]["Row"][]>([]);
   const [artworkPrices, setArtworkPrices] = useState<Database["public"]["Tables"]["artwork_prices"]["Row"][]>([]);
   const [priceDataReady, setPriceDataReady] = useState(false);
@@ -247,10 +253,11 @@ export default function AdminPage() {
       supabase.from("rooms").select("*").order("sort_order"),
       supabase.from("exhibitions").select("*").order("sort_order"),
       supabase.from("media_assets").select("*"),
-      supabase.from("artwork_tags").select("artwork_id,tag_id"),
+      supabase.from("artwork_tags").select("artwork_id,tag_id,is_visible"),
       supabase.from("currencies").select("*").order("code"),
       supabase.from("artwork_prices").select("*"),
       supabase.from("artwork_reservations").select("id,artwork_id,buyer_email,status,reserved_at,created_at,expires_at,locale,price_amount,currency_code,artworks(title,size,slug)").order("created_at", { ascending: false }),
+      supabase.from("catalog_tags").select("tag_id,label,sort_order").order("sort_order"),
     ]);
     const failed = results.find((result) => result.error)?.error;
     if (failed) setError(messageFrom(failed, "Nie udało się pobrać danych panelu."));
@@ -260,10 +267,11 @@ export default function AdminPage() {
     setRooms((results[3].data ?? []) as Room[]);
     setExhibitions((results[4].data ?? []) as Exhibition[]);
     setMedia((results[5].data ?? []) as Media[]);
-    setArtworkTags((results[6].data ?? []) as { artwork_id: string; tag_id: string }[]);
+    setArtworkTags((results[6].data ?? []) as { artwork_id: string; tag_id: string; is_visible?: boolean }[]);
     setCurrencies(sortCurrencies((results[7].data ?? []) as Database["public"]["Tables"]["currencies"]["Row"][]));
     setArtworkPrices((results[8].data ?? []) as Database["public"]["Tables"]["artwork_prices"]["Row"][]);
     setReservations((results[9].data ?? []) as Reservation[]);
+    setCatalogConfigs((results[10].data ?? []) as CatalogConfig[]);
     setPriceDataReady(!results[7].error && !results[8].error);
     if (!editingArtwork) {
       setSelectedTags([]);
@@ -429,10 +437,18 @@ export default function AdminPage() {
         createdArtworkId = artworkId;
       }
       if (!artworkId) throw new Error("Nie udało się utworzyć identyfikatora dzieła.");
-      const { error: clearTagError } = await supabase.from("artwork_tags").delete().eq("artwork_id", artworkId);
-      if (clearTagError) throw clearTagError;
-      if (selectedTags.length) {
-        const { error: tagError } = await supabase.from("artwork_tags").insert(selectedTags.map((tag_id) => ({ artwork_id: artworkId, tag_id })));
+      const existingTagIds = new Set(artworkTags.filter((link) => link.artwork_id === artworkId).map((link) => link.tag_id));
+      const selectedTagIds = new Set(selectedTags);
+      const removedTagIds = [...existingTagIds].filter((tagId) => !selectedTagIds.has(tagId));
+      const addedTagIds = selectedTags.filter((tagId) => !existingTagIds.has(tagId));
+      if (removedTagIds.length) {
+        const { error: clearTagError } = await supabase.from("artwork_tags").delete().eq("artwork_id", artworkId).in("tag_id", removedTagIds);
+        if (clearTagError) throw clearTagError;
+      }
+      if (addedTagIds.length) {
+        const { error: tagError } = await supabase.from("artwork_tags").insert(
+          addedTagIds.map((tag_id) => ({ artwork_id: artworkId, tag_id })),
+        );
         if (tagError) throw tagError;
       }
       if (artworkFiles.length && artworkId) {
@@ -934,7 +950,7 @@ export default function AdminPage() {
       <form className="admin-form admin-editor admin-artwork-editor" id="admin-artwork-editor" onSubmit={saveArtwork} autoComplete="off"><h2 id="admin-artwork-editor-title">{editingArtwork ? "Edycja dzieła" : "Nowe dzieło"}</h2>
         <div className={`admin-artwork-images-row${editingArtwork ? "" : " is-single"}`}>
           <ImageField id="artwork-image" key={`artwork-image-${editingArtwork?.id ?? "new"}-${fileResetKey}`} multiple onChange={setArtworkFiles} />
-          {editingArtwork && <div className="admin-image-list"><h3>Zdjęcia zapisane przy dziele</h3>{media.filter((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")).sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)).map((asset) => { const src = supabase?.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path).data.publicUrl; return <article className="admin-image-row" key={asset.id}>{src && <Image src={src} alt={String(asset.alt_text ?? "")} width={88} height={88} unoptimized />}<span>{asset.role === "thumbnail" ? "Główne" : "Dodatkowe"}</span><button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => void removeArtworkImage(editingArtwork!, asset)}>Usuń zdjęcie</button></article>; })}{!media.some((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")) && <p>To dzieło nie ma jeszcze zapisanych zdjęć.</p>}</div>}
+          {editingArtwork && <div className="admin-image-list"><h3>Zdjęcia zapisane przy dziele</h3>{media.filter((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")).sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)).map((asset) => { const src = supabase?.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path).data.publicUrl; return <article className="admin-image-row" key={asset.id}>{src && <AdminHoverImage src={src} alt={String(asset.alt_text ?? "Zdjęcie dzieła")} width={asset.width ?? 1200} height={asset.height ?? 900} sizes="88px" />}<span>{asset.role === "thumbnail" ? "Główne" : "Dodatkowe"}</span><button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => void removeArtworkImage(editingArtwork!, asset)}>Usuń zdjęcie</button></article>; })}{!media.some((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")) && <p>To dzieło nie ma jeszcze zapisanych zdjęć.</p>}</div>}
         </div>
         {editingArtwork ? (() => {
           const wallViewAsset = media.find((asset) => asset.artwork_id === editingArtwork.id && asset.role === "wall_view");
@@ -943,7 +959,7 @@ export default function AdminPage() {
             <h3>Rzut obrazu w galerii</h3>
             <p className="admin-help">To zdjęcie otworzy się po kliknięciu punktu na grafice sali. Najlepiej użyć ujęcia obrazu na wprost, z zachowanymi proporcjami.</p>
             {wallViewAsset && wallViewSrc ? <article className="admin-image-row">
-              <Image src={wallViewSrc} alt={wallViewAsset.alt_text ?? `Rzut: ${editingArtwork.title || editingArtwork.slug}`} width={160} height={110} unoptimized />
+              <AdminHoverImage src={wallViewSrc} alt={wallViewAsset.alt_text ?? `Rzut: ${editingArtwork.title || editingArtwork.slug}`} width={wallViewAsset.width ?? 1200} height={wallViewAsset.height ?? 900} sizes="160px" />
               <span>{wallViewAsset.width} × {wallViewAsset.height} px</span>
               <button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => void removeArtworkImage(editingArtwork, wallViewAsset)}>Usuń rzut</button>
             </article> : <p>Brak dodanego rzutu.</p>}
@@ -1146,7 +1162,7 @@ export default function AdminPage() {
           <div className="admin-list">{filteredAdminArtworks.map((artwork) => {
             const src = artwork.thumbnail?.src ?? null;
             return <article id={`admin-artwork-${artwork.id}`} className="admin-artwork-record" key={artwork.id}>
-              <div className="admin-row">{src && <span className="admin-artwork-thumbnail"><Image src={src} alt="" width={64} height={64} unoptimized /><span className="admin-artwork-preview"><Image src={src} alt={`Powiększony podgląd: ${artwork.title || artwork.slug}`} width={360} height={360} unoptimized /></span></span>}<div><strong>{artwork.title || artwork.slug}</strong><small>Kolejność: {String(artwork.order ?? 0)} · {artwork.slug} · {artwork.publicationStatus}</small></div><button className="admin-button" type="button" aria-haspopup="dialog" onClick={() => editArtwork(artwork.raw)}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeArtwork(artwork.raw)}>Usuń</button></div>
+              <div className="admin-row">{src && <AdminHoverImage src={src} alt={`Podgląd: ${artwork.title || artwork.slug}`} width={artwork.thumbnail?.width ?? 1200} height={artwork.thumbnail?.height ?? 900} sizes="64px" className="admin-artwork-thumbnail" />}<div><strong>{artwork.title || artwork.slug}</strong><small>Kolejność: {String(artwork.order ?? 0)} · {artwork.slug} · {artwork.publicationStatus}</small></div><button className="admin-button" type="button" aria-haspopup="dialog" onClick={() => editArtwork(artwork.raw)}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeArtwork(artwork.raw)}>Usuń</button></div>
             </article>;
           })}</div>
         )}
@@ -1195,7 +1211,15 @@ export default function AdminPage() {
       </form></>}</div>;
     })()}
 
-    {section === "tags" && <div className="admin-columns"><div><h2>Tagi</h2><div className="admin-list">{tags.map((tag) => <article className="admin-row" key={tag.id}><strong>{tag.name}</strong><button className="admin-button" type="button" onClick={() => { setEditingTag(tag); setTagName(tag.name); }}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeTag(tag)}>Usuń</button></article>)}{!tags.length && <p>Brak tagów.</p>}</div></div><form className="admin-form admin-editor" onSubmit={saveTag}><h2>{editingTag ? "Edycja tagu" : "Nowy tag"}</h2><label className="admin-field">Nazwa<input required value={tagName} onChange={(event) => setTagName(event.target.value)} /></label><div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz tag</button>{editingTag && <button className="admin-button" type="button" onClick={() => { setEditingTag(null); setTagName(""); }}>Anuluj</button>}</div><p className="admin-help">Tag może być współdzielony przez wiele dzieł. Usunięcie odłącza go od wszystkich dzieł.</p></form></div>}
+    {section === "tags" && (() => {
+      const tagCounts = new Map<string, number>();
+      for (const link of artworkTags) tagCounts.set(link.tag_id, (tagCounts.get(link.tag_id) ?? 0) + 1);
+      const sortedTags = [...tags].sort((first, second) => (tagCounts.get(second.id) ?? 0) - (tagCounts.get(first.id) ?? 0) || first.name.localeCompare(second.name, "pl", { sensitivity: "base", numeric: true }));
+      return <div className="admin-columns"><div><h2>Tagi</h2><div className="admin-list">{sortedTags.map((tag) => {
+        const count = tagCounts.get(tag.id) ?? 0;
+        return <article className="admin-row" key={tag.id}><div><strong>{tag.name}</strong><small className="admin-tag-count">{formatArtworkCount(count)}</small></div><button className="admin-button" type="button" onClick={() => { setEditingTag(tag); setTagName(tag.name); }}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeTag(tag)}>Usuń</button></article>;
+      })}{!sortedTags.length && <p>Brak tagów.</p>}</div></div><form className="admin-form admin-editor" onSubmit={saveTag}><h2>{editingTag ? "Edycja tagu" : "Nowy tag"}</h2><label className="admin-field">Nazwa<input required value={tagName} onChange={(event) => setTagName(event.target.value)} /></label><div className="admin-form-actions"><button className="button" disabled={busy}>Zapisz tag</button>{editingTag && <button className="admin-button" type="button" onClick={() => { setEditingTag(null); setTagName(""); }}>Anuluj</button>}</div><p className="admin-help">Tag może być współdzielony przez wiele dzieł. Usunięcie odłącza go od wszystkich dzieł.</p></form></div>;
+    })()}
     {section === "authors" && <div className="admin-columns"><div><h2>Autorzy</h2><div className="admin-list">{authors.map((author) => <article className="admin-row" key={author.id}><strong>{author.name}</strong><small>{author.slug}</small><button className="admin-button" type="button" onClick={() => { setEditingAuthor(author); setAuthorForm({ slug: author.slug, name: author.name }); }}>Edytuj</button><button className="admin-button admin-danger" type="button" onClick={() => void removeAuthor(author)}>Usuń</button></article>)}{!authors.length && <p>Brak autorów.</p>}</div></div><form className="admin-form admin-editor" onSubmit={saveAuthor}><h2>{editingAuthor ? "Edycja autora" : "Nowy autor"}</h2><label className="admin-field">Nazwa<input required value={authorForm.name} onChange={(event) => setAuthorForm({ ...authorForm, name: event.target.value })} /></label><label className="admin-field">Slug<input value={authorForm.slug} onChange={(event) => setAuthorForm({ ...authorForm, slug: event.target.value })} placeholder="tworzy-się-z-nazwy" /></label><div className="admin-form-actions"><button className="button" disabled={busy}>{busy ? "Zapisuję…" : "Zapisz autora"}</button>{editingAuthor && <button className="admin-button" type="button" onClick={resetAuthorForm}>Anuluj</button>}</div><p className="admin-help">Autor może być przypisany do wielu dzieł. Usunięcie autora ustawia autora dzieła na pustego.</p></form></div>}
 
     {section === "orders" && (() => {
@@ -1471,6 +1495,7 @@ export default function AdminPage() {
     {section === "exhibitions" && !editingExhibition && <p className="admin-help">Aby dodać tłumaczenia, zapisz wystawę i wybierz „Edytuj”.</p>}
     {section === "exhibitions" && editingExhibition && <AdminTranslations key={`exhibition-${editingExhibition.id}`} kind="exhibition" id={editingExhibition.id} />}
     {section === "analytics" && <AdminAnalytics />}
+    {section === "catalogs" && <AdminCatalogs tags={tags} artworks={adminCatalogArtworks} artworkTags={artworkTags} catalogConfigs={catalogConfigs} onSaved={verifyAndLoad} onClearMessages={clearMessages} onNotice={setNotice} onError={setError} />}
     {section === "landing" && <AdminLandingFeatured artworks={artworks} />}
     {section === "publish" && <AdminPublishQueue artworks={artworks} />}
     {section === "currencies" && <AdminCurrencySettings onChange={() => { void verifyAndLoad(); }} />}

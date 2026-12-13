@@ -1,0 +1,38 @@
+{
+  "pl": {
+    "title": "Ciekawostki",
+    "items": [
+      "Cortez – artysta samouk bez wykształcenia akademickiego, urodzony i mieszkający całe życie w stolicy Górnego Śląska – Katowicach.",
+      "Jedno z jego dzieł „Koń ____” zostało wydrukowane na znaczkach w limitowanej serii.",
+      "Jego dzieła były wystawiane i sprzedawane nie tylko w całej Polsce, ale również w USA czy Francji.",
+      "Niektóre z dzieł zdobią korytarze budynków administracji publicznej."
+    ]
+  },
+  "en": {
+    "title": "Interesting facts",
+    "items": [
+      "Cortez is a self-taught artist with no academic art education, born and living his whole life in Katowice, the capital of Upper Silesia.",
+      "One of his works, “Koń ____” (“Horse ____”), was printed on stamps in a limited series.",
+      "His works have been exhibited and sold not only throughout Poland but also in the USA and France.",
+      "Some of his works adorn the corridors of public administration buildings."
+    ]
+  },
+  "de": {
+    "title": "Wissenswertes",
+    "items": [
+      "Cortez ist ein autodidaktischer Künstler ohne akademische Kunstausbildung, geboren und sein ganzes Leben in Katowice, der Hauptstadt Oberschlesiens, lebend.",
+      "Eines seiner Werke „Koń ____“ („Pferd ____“) wurde in einer limitierten Serie auf Briefmarken gedruckt.",
+      "Seine Werke wurden nicht nur in ganz Polen, sondern auch in den USA und Frankreich ausgestellt und verkauft.",
+      "Einige seiner Werke schmücken die Flure von Gebäuden der öffentlichen Verwaltung."
+    ]
+  },
+  "fr": {
+    "title": "Le saviez-vous ?",
+    "items": [
+      "Cortez est un artiste autodidacte sans formation artistique académique, né et ayant toujours vécu à Katowice, capitale de la Haute-Silésie.",
+      "L’une de ses œuvres, « Koń ____ » (« Cheval ____ »), a été imprimée sur des timbres dans une série limitée.",
+      "Ses œuvres ont été exposées et vendues non seulement dans toute la Pologne, mais aussi aux États-Unis et en France.",
+      "Certaines de ses œuvres ornent les couloirs de bâtiments de l’administration publique."
+    ]
+  }
+}

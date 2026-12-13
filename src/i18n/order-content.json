@@ -1,9 +1,9 @@
 {
   "pl": {
-    "title": "Usługi",
+    "title": "Droga dzieła do Twojej kolekcji",
     "documents": {
-      "title": "Dokumenty",
-      "lead": "Przed zakupem lub złożeniem zamówienia zapoznaj się z dokumentami. Znajdziesz w nich zasady sprzedaży, informacje o dostawie i płatnościach, prawie odstąpienia oraz ochronie danych.",
+      "title": "Dokumenty dotyczące zakupu",
+      "lead": "Przed zakupem lub złożeniem zamówienia zapoznaj się z dokumentami. Opisujemy w nich zasady sprzedaży, dostawy i płatności, prawo odstąpienia oraz ochronę danych.",
       "items": [
         {
           "title": "Regulamin sprzedaży",
@@ -41,14 +41,13 @@
       {
         "title": "Obraz na zamówienie",
         "paragraphs": [
-          "Cortez słynie z malarstwa realistycznego. Wieloletni staż i tysiące godzin spędzonych z pędzlem przed płótnem pozwoliły mu na tyle dopracować warsztat, że podejmuje się nawet najbardziej wymagających wyzwań. W katalogu dzieł znajdziesz sceny rodzajowe, pejzaże marynistyczne, wielkie bitwy, a nawet kopie dzieł Moneta czy autorskie prace surrealistyczne. Zapraszamy do katalogu dzieł, a w razie pytań — do formularza kontaktowego lub bezpośredniego kontaktu."
+          "Cortez tworzy przede wszystkim malarstwo realistyczne. Wieloletni staż i tysiące godzin spędzonych z pędzlem przed płótnem pozwoliły mu dopracować warsztat, dzięki któremu podejmuje się nawet najbardziej wymagających wyzwań. W katalogu dzieł znajdziesz sceny rodzajowe, pejzaże marynistyczne, wielkie bitwy, kopie dzieł Moneta oraz autorskie prace surrealistyczne. Zapraszamy do katalogu dzieł, a w razie pytań — do formularza kontaktowego lub bezpośredniego kontaktu."
         ]
       },
       {
-        "title": "Przesyłka i dostawa",
+        "title": "Zobacz dzieło na żywo",
         "paragraphs": [
-          "Na przesyłkę składa się obraz wraz z certyfikatem autentyczności. Każda praca jest starannie zabezpieczana przed wysyłką. Wysyłamy obrazy również za granicę.",
-          "Na życzenie klienta możemy zdemontować blejtram i wysłać obraz z płótnem zwiniętym w rulon. W przypadku obrazów oprawionych możliwa jest wysyłka zarówno w ramie, jak i z ramą zdemontowaną."
+          "Dzieła Corteza prezentowane są w różnych lokalizacjach na terenie Polski. Aby zobaczyć wybrane prace na żywo, prosimy o wcześniejszy kontakt — wspólnie ustalimy dogodny termin i miejsce."
         ]
       },
       {
@@ -64,9 +63,10 @@
         ]
       },
       {
-        "title": "Zobacz dzieło na żywo",
+        "title": "Przesyłka i dostawa",
         "paragraphs": [
-          "Dzieła Corteza prezentowane są w różnych lokalizacjach na terenie Polski. Aby zobaczyć wybrane prace na żywo, prosimy o wcześniejszy kontakt — wspólnie ustalimy dogodny termin i miejsce."
+          "Na przesyłkę składa się obraz wraz z certyfikatem autentyczności. Każda praca jest starannie zabezpieczana przed wysyłką. Wysyłamy obrazy również za granicę.",
+          "Na życzenie klienta możemy zdemontować blejtram i wysłać obraz z płótnem zwiniętym w rulon. W przypadku obrazów oprawionych możliwa jest wysyłka zarówno w ramie, jak i z ramą zdemontowaną."
         ]
       }
     ]
@@ -118,10 +118,9 @@
         ]
       },
       {
-        "title": "Shipping and delivery",
+        "title": "Viewing the works in person",
         "paragraphs": [
-          "Each shipment contains the painting together with its certificate of authenticity. Every work is carefully secured before dispatch. We also ship paintings abroad.",
-          "At the client's request, we can remove the stretcher and send the painting with the canvas rolled in a tube. For framed works, the painting can be shipped either in its frame or with the frame dismantled."
+          "Cortez's works are presented in various locations across Poland. To view selected works in person, please contact us in advance so that we can arrange a convenient time and place."
         ]
       },
       {
@@ -137,9 +136,10 @@
         ]
       },
       {
-        "title": "Viewing the works in person",
+        "title": "Shipping and delivery",
         "paragraphs": [
-          "Cortez's works are presented in various locations across Poland. To view selected works in person, please contact us in advance so that we can arrange a convenient time and place."
+          "Each shipment contains the painting together with its certificate of authenticity. Every work is carefully secured before dispatch. We also ship paintings abroad.",
+          "At the client's request, we can remove the stretcher and send the painting with the canvas rolled in a tube. For framed works, the painting can be shipped either in its frame or with the frame dismantled."
         ]
       }
     ]
@@ -191,10 +191,9 @@
         ]
       },
       {
-        "title": "Versand und Lieferung",
+        "title": "Werke live sehen",
         "paragraphs": [
-          "Jede Sendung enthält das Bild zusammen mit dem Echtheitszertifikat. Jedes Werk wird vor dem Versand sorgfältig gesichert. Wir versenden Bilder auch ins Ausland.",
-          "Auf Wunsch des Kunden können wir den Keilrahmen demontieren und das Bild mit gerollter Leinwand in einer Rolle versenden. Bei gerahmten Bildern ist der Versand sowohl im Rahmen als auch mit demontiertem Rahmen möglich."
+          "Die Werke von Cortez werden an verschiedenen Orten in Polen ausgestellt. Um ausgewählte Arbeiten persönlich zu sehen, kontaktieren Sie uns bitte im Voraus, damit wir einen passenden Termin und Ort vereinbaren können."
         ]
       },
       {
@@ -210,9 +209,10 @@
         ]
       },
       {
-        "title": "Werke live sehen",
+        "title": "Versand und Lieferung",
         "paragraphs": [
-          "Die Werke von Cortez werden an verschiedenen Orten in Polen ausgestellt. Um ausgewählte Arbeiten persönlich zu sehen, kontaktieren Sie uns bitte im Voraus, damit wir einen passenden Termin und Ort vereinbaren können."
+          "Jede Sendung enthält das Bild zusammen mit dem Echtheitszertifikat. Jedes Werk wird vor dem Versand sorgfältig gesichert. Wir versenden Bilder auch ins Ausland.",
+          "Auf Wunsch des Kunden können wir den Keilrahmen demontieren und das Bild mit gerollter Leinwand in einer Rolle versenden. Bei gerahmten Bildern ist der Versand sowohl im Rahmen als auch mit demontiertem Rahmen möglich."
         ]
       }
     ]
@@ -264,10 +264,9 @@
         ]
       },
       {
-        "title": "Expédition et livraison",
+        "title": "Voir les œuvres en vrai",
         "paragraphs": [
-          "Chaque envoi comprend le tableau accompagné de son certificat d'authenticité. Chaque œuvre est soigneusement protégée avant l'expédition. Nous expédions également des tableaux à l'étranger.",
-          "À la demande du client, nous pouvons démonter le châssis et envoyer le tableau avec la toile roulée en tube. Pour les œuvres encadrées, l'envoi peut se faire avec le cadre ou avec le cadre démonté."
+          "Les œuvres de Cortez sont présentées dans différents lieux en Pologne. Pour voir certaines œuvres en personne, merci de nous contacter à l'avance afin que nous puissions convenir d'une date et d'un lieu."
         ]
       },
       {
@@ -283,9 +282,10 @@
         ]
       },
       {
-        "title": "Voir les œuvres en vrai",
+        "title": "Expédition et livraison",
         "paragraphs": [
-          "Les œuvres de Cortez sont présentées dans différents lieux en Pologne. Pour voir certaines œuvres en personne, merci de nous contacter à l'avance afin que nous puissions convenir d'une date et d'un lieu."
+          "Chaque envoi comprend le tableau accompagné de son certificat d'authenticité. Chaque œuvre est soigneusement protégée avant l'expédition. Nous expédions également des tableaux à l'étranger.",
+          "À la demande du client, nous pouvons démonter le châssis et envoyer le tableau avec la toile roulée en tube. Pour les œuvres encadrées, l'envoi peut se faire avec le cadre ou avec le cadre démonté."
         ]
       }
     ]

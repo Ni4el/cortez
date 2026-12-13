@@ -162,9 +162,15 @@ export type Database = {
         Relationships: [];
       };
       artwork_tags: {
-        Row: { artwork_id: string; tag_id: string; created_at: string };
-        Insert: { artwork_id: string; tag_id: string; created_at?: string };
+        Row: { artwork_id: string; tag_id: string; is_visible: boolean; created_at: string };
+        Insert: { artwork_id: string; tag_id: string; is_visible?: boolean; created_at?: string };
         Update: Partial<Database["public"]["Tables"]["artwork_tags"]["Row"]>;
+        Relationships: [];
+      };
+      catalog_tags: {
+        Row: { tag_id: string; label: string | null; sort_order: number; created_at: string };
+        Insert: { tag_id: string; label?: string | null; sort_order?: number; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["catalog_tags"]["Row"]>;
         Relationships: [];
       };
       admin_users: {

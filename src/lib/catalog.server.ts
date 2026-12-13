@@ -25,7 +25,7 @@ async function loadPublicArtworks(languageCode: string, currencyCode: string): P
     supabase.from("media_assets").select("*").in("artwork_id", artworkIds).eq("is_public", true),
     supabase.from("artwork_translations").select("*").in("artwork_id", artworkIds).eq("language_code", languageCode),
     supabase.from("artwork_prices").select("*").in("artwork_id", artworkIds).eq("currency_code", currencyCode),
-    supabase.from("artwork_tags").select("artwork_id, tag_id").in("artwork_id", artworkIds),
+    supabase.from("artwork_tags").select("artwork_id, tag_id, is_visible").in("artwork_id", artworkIds),
   ]);
   throwIfError(mediaResult.error, "nie udało się pobrać zdjęć dzieł");
   throwIfError(translationsResult.error, "nie udało się pobrać tłumaczeń dzieł");
@@ -78,8 +78,8 @@ async function loadPublicArtworks(languageCode: string, currencyCode: string): P
       order: record.order ?? 0,
       tags: (artworkTagsResult.data ?? [])
         .filter((link) => link.artwork_id === record.id)
-        .map((link) => ({ id: link.tag_id, name: tagsById.get(link.tag_id) }))
-        .filter((tag): tag is { id: string; name: string } => Boolean(tag.name)),
+        .map((link) => ({ id: link.tag_id, name: tagsById.get(link.tag_id), isVisible: link.is_visible !== false }))
+        .filter((tag): tag is { id: string; name: string; isVisible: boolean } => Boolean(tag.name)),
       images: artworkMedia
         .filter((asset) => asset.role === "thumbnail" || asset.role === "high_resolution")
         .map((asset) => toImage(asset))
@@ -105,6 +105,40 @@ export async function getPublicArtworks(): Promise<Artwork[]> {
 
 export async function getPublicArtwork(slug: string): Promise<Artwork | undefined> {
   return (await getPublicArtworks()).find((artwork) => artwork.slug === slug);
+}
+
+export type PublicCatalogTag = {
+  tagId: string;
+  name: string;
+  label: string | null;
+  sortOrder: number;
+};
+
+async function loadPublicCatalogTags(): Promise<PublicCatalogTag[]> {
+  const supabase = createPublicSupabaseClient();
+  const { data: rows, error } = await supabase
+    .from("catalog_tags")
+    .select("tag_id,label,sort_order")
+    .order("sort_order")
+    .order("created_at");
+  throwIfError(error, "nie udało się pobrać katalogów publicznych");
+  if (!rows?.length) return [];
+
+  const tagIds = rows.map((row) => row.tag_id);
+  const { data: tags, error: tagsError } = await supabase.from("tags").select("id,name").in("id", tagIds);
+  if (tagsError) throw new Error(`Supabase: nie udało się pobrać nazw katalogów: ${tagsError.message}`);
+  const namesById = new Map((tags ?? []).map((tag) => [tag.id, tag.name]));
+
+  return rows.flatMap((row) => {
+    const name = namesById.get(row.tag_id);
+    if (!name) return [];
+    return [{ tagId: row.tag_id, name, label: row.label, sortOrder: row.sort_order }];
+  });
+}
+
+export async function getPublicCatalogTags(): Promise<PublicCatalogTag[]> {
+  // Catalogue selection is tiny and must reflect admin changes immediately.
+  return loadPublicCatalogTags();
 }
 
 async function loadPublicRooms(): Promise<Room[]> {

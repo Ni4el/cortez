@@ -150,7 +150,7 @@ export function setAnalyticsConsentState(state: "unknown" | "granted" | "denied"
       window.clearTimeout(flushTimer);
       flushTimer = null;
     }
-  } else if (typeof window !== "undefined" && window.location.pathname === "/dziela") {
+  } else if (typeof window !== "undefined" && (window.location.pathname === "/katalogi" || window.location.pathname === "/dziela")) {
     markCatalogEntry();
   }
 }

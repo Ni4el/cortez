@@ -29,6 +29,7 @@ export type Artwork = {
 export type ArtworkTag = {
   id: string;
   name: string;
+  isVisible?: boolean;
 };
 
 export function artworkHasAllTags(artwork: Pick<Artwork, "tags">, tagIds: string[]) {

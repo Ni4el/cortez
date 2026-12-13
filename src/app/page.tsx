@@ -72,7 +72,7 @@ export default async function HomePage() {
             <div className="artwork-grid">
               {featuredArtworks.slice(0, 3).map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} hideDetails />)}
               <div className="artwork-card discover-cell">
-                <Link className="button" href="/dziela" data-analytics="home_catalog">{m.discover}</Link>
+                <Link className="button" href="/katalogi" data-analytics="home_catalog">{m.discover}</Link>
               </div>
             </div>
           </LandingArtworkReveal>

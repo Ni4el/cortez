@@ -8,7 +8,7 @@ import { useLocale } from "@/components/locale-provider";
 export function ArtworkBackButton() {
   const { t } = useLocale();
   const router = useRouter();
-  const [returnUrl, setReturnUrl] = useState("/dziela");
+  const [returnUrl, setReturnUrl] = useState("/katalogi");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
