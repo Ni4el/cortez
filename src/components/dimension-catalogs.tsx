@@ -139,18 +139,34 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
   if (view === "wall") backParams.set("widok", "wall");
   const backHref = backParams.size ? `/katalogi?${backParams.toString()}` : "/katalogi";
 
+  function backToCatalogList(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    let openedFromList = false;
+    try {
+      const raw = sessionStorage.getItem("catalog_list_origin");
+      if (raw) {
+        const data = JSON.parse(raw);
+        openedFromList = Boolean(data && Date.now() - (Number(data.timestamp) || 0) < 30 * 60 * 1000);
+        sessionStorage.removeItem("catalog_list_origin");
+      }
+    } catch {}
+    if (openedFromList) router.back();
+    else router.push(backHref, { scroll: false });
+  }
+
   return (
     <>
       <div className="about-header">
-        <Link href={backHref} className="back-arrow" aria-label="Wróć do katalogów" title="Wróć do katalogów">
+        <a href={backHref} onClick={backToCatalogList} className="back-arrow" aria-label={t("backToCatalogs")} title={t("backToCatalogs")}>
           <ArrowLeft size={16} strokeWidth={1.6} className="back-arrow-icon" />
-        </Link>
+        </a>
         <p className="eyebrow">{activeCatalog.eyebrow}</p>
       </div>
 
       <header className="dziela-v2-heading">
         <h1 id="dziela-v2-title">{activeCatalog.title}</h1>
-        <div className="dziela-v2-view-switch" role="group" aria-label="Sposób prezentacji">
+        <div className="dziela-v2-view-switch" role="group" aria-label={t("viewMode")}>
           <button
             type="button"
             className={view === "compact" ? "is-active" : ""}
@@ -158,7 +174,7 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
             onClick={() => changeView("compact")}
           >
             <LayoutGrid size={16} aria-hidden="true" />
-            Zwarty
+            {t("viewCompact")}
           </button>
           <button
             type="button"
@@ -167,7 +183,7 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
             onClick={() => changeView("wall")}
           >
             <Frame size={16} aria-hidden="true" />
-            Ściana
+            {t("viewWall")}
           </button>
         </div>
       </header>
@@ -179,7 +195,7 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
           <PackedGallery items={activeCatalog.items} openingSlug={openingSlug} onOpenArtwork={openArtwork} getValueLabel={getValueLabel} />
         )
       ) : (
-        <p className="dziela-v2-empty">W tym katalogu nie ma dzieł z podanym wymiarem.</p>
+        <p className="dziela-v2-empty">{t("catalogEmptyDimension")}</p>
       )}
 
       <div className={`dziela-v2-transition${openingSlug ? " is-active" : ""}`} aria-hidden="true" />
@@ -194,6 +210,7 @@ function CatalogPicker({
   catalogs: DimensionCatalog[];
   view: DimensionCatalogView;
 }) {
+  const { t } = useLocale();
   const viewSuffix = view === "wall" ? "&widok=wall" : "";
 
   return (
@@ -201,18 +218,23 @@ function CatalogPicker({
       <header className="dziela-v2-intro">
         <div className="about-header">
           <LandingBackButton defaultHash="#dziela" />
-          <p className="eyebrow">Katalogi</p>
+          <p className="eyebrow">{t("catalogsEyebrow")}</p>
         </div>
-        <h1 id="dziela-v2-title">Dzieła</h1>
+        <h1 id="dziela-v2-title">{t("catalogsHeading")}</h1>
       </header>
 
       <div className="dziela-v2-catalogs">
-        {!catalogs.length ? <p className="dziela-v2-empty">Nie skonfigurowano jeszcze żadnego katalogu. Utwórz katalog w panelu administracyjnym.</p> : null}
+        {!catalogs.length ? <p className="dziela-v2-empty">{t("catalogsEmpty")}</p> : null}
         {catalogs.map((catalog) => (
           <Link
             key={catalog.slug}
             href={`/katalogi?katalog=${catalog.slug}${viewSuffix}`}
             className="dziela-v2-catalog-card"
+            onClick={() => {
+              try {
+                sessionStorage.setItem("catalog_list_origin", JSON.stringify({ timestamp: Date.now() }));
+              } catch {}
+            }}
           >
             <span className="dziela-v2-catalog-preview" aria-hidden="true">
               {catalog.items.slice(0, 3).map((item, index) => (
@@ -232,7 +254,7 @@ function CatalogPicker({
             <span className="dziela-v2-catalog-copy">
               <span className="eyebrow">{catalog.eyebrow}</span>
               <span className="dziela-v2-catalog-title">{catalog.title}</span>
-              <span className="dziela-v2-catalog-open">Otwórz katalog</span>
+              <span className="dziela-v2-catalog-open">{t("catalogOpen")}</span>
             </span>
           </Link>
         ))}

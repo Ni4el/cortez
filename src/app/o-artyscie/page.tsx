@@ -37,9 +37,11 @@ export default async function AboutPage() {
           </footer>
         </div>
         <aside className="about-facts" aria-label={facts.title}>
-          <ul>
-            {facts.items.map((item) => <li key={item}>{item}</li>)}
-          </ul>
+          <div className="about-facts-inner">
+            <ul>
+              {facts.items.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </div>
         </aside>
       </div>
     </article>

@@ -73,6 +73,7 @@ export function AdminCurrencySettings({ onChange }: { onChange: () => void }) {
   const router = useRouter();
   const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [defaults, setDefaults] = useState<Record<string, string>>({});
+  const [rates, setRates] = useState<Record<string, string>>({});
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [formatLocale, setFormatLocale] = useState("pl-PL");
@@ -87,7 +88,12 @@ export function AdminCurrencySettings({ onChange }: { onChange: () => void }) {
       supabase.from("currencies").select("*").order("code"), supabase.from("language_currencies").select("*"),
     ]);
     if (currencyResult.error || defaultResult.error) { setMessage(currencyResult.error?.message ?? defaultResult.error?.message ?? "Błąd odczytu."); return; }
-    setCurrencies(sortCurrencies((currencyResult.data ?? []) as Currency[]));
+    const currencyRows = (currencyResult.data ?? []) as Currency[];
+    setCurrencies(sortCurrencies(currencyRows));
+    setRates(Object.fromEntries(currencyRows.map((row) => [
+      row.code,
+      row.code === "PLN" ? "1" : row.pln_rate != null ? String(row.pln_rate) : "",
+    ])));
     setDefaults(Object.fromEntries(((defaultResult.data ?? []) as { language_code: string; currency_code: string }[]).map((row) => [row.language_code, row.currency_code])));
   }, [supabase]);
   useEffect(() => {
@@ -117,12 +123,45 @@ export function AdminCurrencySettings({ onChange }: { onChange: () => void }) {
     else { setDefaults((current) => ({ ...current, [languageCode]: currencyCode })); setMessage("Walutę domyślną zapisano."); onChange(); router.refresh(); }
     setBusy(false);
   }
+  async function saveRate(currencyCode: string) {
+    if (!supabase || currencyCode === "PLN") return;
+    const raw = rates[currencyCode]?.trim() ?? "";
+    const parsed = raw ? Number(raw.replace(",", ".")) : null;
+    if (parsed !== null && (!Number.isFinite(parsed) || parsed <= 0)) { setMessage("Przelicznik musi być liczbą większą od zera."); return; }
+    const current = currencies.find((item) => item.code === currencyCode);
+    if ((current?.pln_rate ?? null) === parsed) return;
+    setBusy(true);
+    const result = await supabase.from("currencies").update({ pln_rate: parsed }).eq("code", currencyCode);
+    if (result.error) setMessage(result.error.message);
+    else { setMessage(`Przelicznik ${currencyCode} zapisano.`); await load(); onChange(); router.refresh(); }
+    setBusy(false);
+  }
 
   return <div className="admin-columns">
     <form className="admin-form admin-editor" onSubmit={addCurrency}>
       <h2>Waluty</h2>
-      <p className="admin-help">Ceny w każdej walucie wpisuje się osobno przy dziele.</p>
-      <div className="admin-list">{currencies.map((item) => <p key={item.code}>{item.code} — {item.name} ({item.format_locale}, {item.max_fraction_digits} miejsc po przecinku)</p>)}</div>
+      <p className="admin-help">Ceny w każdej walucie wpisuje się osobno przy dziele. Przelicznik określa, ile złotych kosztuje 1 jednostka waluty, i automatycznie uzupełnia ceny po wpisaniu ceny w PLN podczas dodawania lub edycji dzieła.</p>
+      <div className="admin-list">{currencies.map((item) => <div className="admin-currency-row" key={item.code}>
+        <div className="admin-currency-info">
+          <strong>{item.code} — {item.name}</strong>
+          <small>{item.format_locale}, {item.max_fraction_digits} miejsc po przecinku</small>
+        </div>
+        <div className="admin-currency-rate">
+          <span>1 {item.code} =</span>
+          <input
+            type="number"
+            min="0"
+            step="0.0001"
+            aria-label={`Przelicznik ${item.code} w PLN`}
+            disabled={busy || item.code === "PLN"}
+            value={item.code === "PLN" ? "1" : rates[item.code] ?? ""}
+            placeholder="np. 4"
+            onChange={(event) => setRates({ ...rates, [item.code]: event.target.value })}
+          />
+          <span>PLN</span>
+          {item.code !== "PLN" ? <button type="button" className="admin-button" disabled={busy} onClick={() => void saveRate(item.code)}>Zapisz</button> : null}
+        </div>
+      </div>)}</div>
       <label className="admin-field">Kod waluty (ISO 4217)<input value={code} maxLength={3} onChange={(event) => setCode(event.target.value.toUpperCase())} required /></label>
       <label className="admin-field">Nazwa<input value={name} onChange={(event) => setName(event.target.value)} required /></label>
       <label className="admin-field">Format lokalny<input value={formatLocale} onChange={(event) => setFormatLocale(event.target.value)} placeholder="pl-PL" required /></label>

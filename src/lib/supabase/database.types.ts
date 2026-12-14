@@ -26,7 +26,7 @@ export type Database = {
           year: string | null;
           method: "Olej na płycie" | "Olej na płótnie" | "Ołówek na papierze" | null;
           size: string | null;
-          place: string | null;
+          place: "galeria36 Kraków" | "katowicka" | "krasinskiego";
           author: string | null;
           publication_status: "draft" | "published" | "hidden";
           frame: boolean | null;
@@ -42,8 +42,8 @@ export type Database = {
         Relationships: [];
       };
       currencies: {
-        Row: { code: string; name: string; format_locale: string; symbol_position: string; max_fraction_digits: number };
-        Insert: { code: string; name: string; format_locale?: string; symbol_position?: string; max_fraction_digits?: number };
+        Row: { code: string; name: string; format_locale: string; symbol_position: string; max_fraction_digits: number; pln_rate: number | null };
+        Insert: { code: string; name: string; format_locale?: string; symbol_position?: string; max_fraction_digits?: number; pln_rate?: number | null };
         Update: Partial<Database["public"]["Tables"]["currencies"]["Row"]>;
         Relationships: [];
       };
@@ -168,9 +168,21 @@ export type Database = {
         Relationships: [];
       };
       catalog_tags: {
-        Row: { tag_id: string; label: string | null; sort_order: number; created_at: string };
-        Insert: { tag_id: string; label?: string | null; sort_order?: number; created_at?: string };
+        Row: { tag_id: string; label: string | null; label_translations: Json; sort_order: number; created_at: string };
+        Insert: { tag_id: string; label?: string | null; label_translations?: Json; sort_order?: number; created_at?: string };
         Update: Partial<Database["public"]["Tables"]["catalog_tags"]["Row"]>;
+        Relationships: [];
+      };
+      catalogs: {
+        Row: { id: string; tag_id: string | null; label: string | null; label_translations: Json; sort_order: number; created_at: string };
+        Insert: { id?: string; tag_id?: string | null; label?: string | null; label_translations?: Json; sort_order?: number; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["catalogs"]["Row"]>;
+        Relationships: [];
+      };
+      catalog_artworks: {
+        Row: { catalog_id: string; artwork_id: string; is_visible: boolean; created_at: string };
+        Insert: { catalog_id: string; artwork_id: string; is_visible?: boolean; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["catalog_artworks"]["Row"]>;
         Relationships: [];
       };
       admin_users: {
@@ -191,6 +203,7 @@ export type Database = {
       enum_availability: "available" | "reserved" | "sold" | "gifted" | "not_for_sale";
       enum_method: "Olej na płycie" | "Olej na płótnie" | "Ołówek na papierze";
       enum_status: "draft" | "published" | "hidden";
+      enum_place: "galeria36 Kraków" | "katowicka" | "krasinskiego";
       sale_mode: "direct" | "inquiry" | "none";
       media_role: "thumbnail" | "wall_view" | "high_resolution" | "room_image";
       hotspot_type: "artwork" | "room";

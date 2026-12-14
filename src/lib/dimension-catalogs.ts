@@ -5,10 +5,12 @@ export const GRID_UNIT_CM = 5;
 export type DimensionCatalogView = "compact" | "wall";
 
 export type DimensionCatalogTag = {
-  tagId: string;
+  catalogId?: string;
+  tagId?: string | null;
   name: string;
   label: string | null;
   sortOrder: number;
+  works?: { artworkId: string; isVisible: boolean }[];
 };
 
 export type DimensionArtwork = {
@@ -20,7 +22,8 @@ export type DimensionArtwork = {
 };
 
 export type DimensionCatalog = {
-  tagId: string;
+  catalogId: string;
+  tagId: string | null;
   slug: string;
   tagName: string;
   title: string;
@@ -75,10 +78,6 @@ function toRoman(value: number) {
   return result;
 }
 
-function catalogEyebrow(index: number) {
-  return `Katalog ${toRoman(index + 1)}`;
-}
-
 function parseSizePair(size?: string): { a: number; b: number } | null {
   if (!size) return null;
   const match = size.replace(/,/g, ".").match(/(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)/);
@@ -129,19 +128,25 @@ function compareDimensionArtworks(first: DimensionArtwork, second: DimensionArtw
   );
 }
 
-export function buildDimensionCatalogs(artworks: Artwork[], catalogTags: DimensionCatalogTag[]): DimensionCatalog[] {
+export function buildDimensionCatalogs(artworks: Artwork[], catalogTags: DimensionCatalogTag[], catalogLabel = "Katalog"): DimensionCatalog[] {
   const usedSlugs = new Set<string>();
 
   return [...catalogTags]
     .sort((first, second) => first.sortOrder - second.sortOrder || first.name.localeCompare(second.name, "pl"))
     .map((catalogTag, index) => {
       const title = catalogTag.label?.trim() || displayTagName(catalogTag.name);
+      const catalogId = catalogTag.catalogId ?? catalogTag.tagId ?? `catalog-${index + 1}`;
+      const tagId = catalogTag.tagId ?? null;
+      const directWorks = new Map((catalogTag.works ?? []).map((work) => [work.artworkId, work.isVisible !== false]));
       const unique = new Map<string, DimensionArtwork>();
 
       for (const artwork of artworks) {
         if (!artwork.isPublished || !artwork.title || !artwork.thumbnail) continue;
-        const artworkTag = artwork.tags.find((tag) => tag.id === catalogTag.tagId);
-        if (!artworkTag || artworkTag.isVisible === false) continue;
+        const artworkTag = tagId ? artwork.tags.find((tag) => tag.id === tagId) : undefined;
+        const hasDirectWork = directWorks.has(artwork.id);
+        if (!artworkTag && !hasDirectWork) continue;
+        const visible = hasDirectWork ? directWorks.get(artwork.id) !== false : artworkTag?.isVisible !== false;
+        if (!visible) continue;
 
         const dimensions = getArtworkDimensionsCm(artwork);
         if (!dimensions) continue;
@@ -155,12 +160,13 @@ export function buildDimensionCatalogs(artworks: Artwork[], catalogTags: Dimensi
       }
 
       return {
-        tagId: catalogTag.tagId,
+        catalogId,
+        tagId,
         slug: catalogSlug(title, catalogTag.name, index, usedSlugs),
         tagName: catalogTag.name,
         title,
-        eyebrow: catalogEyebrow(index),
-        description: `Obrazy oznaczone tagiem ${catalogTag.name}.`,
+        eyebrow: `${catalogLabel} ${toRoman(index + 1)}`,
+        description: tagId ? `Obrazy oznaczone tagiem ${catalogTag.name}.` : `Wybrane dzieła w katalogu ${title}.`,
         items: [...unique.values()].sort(compareDimensionArtworks),
       };
     });

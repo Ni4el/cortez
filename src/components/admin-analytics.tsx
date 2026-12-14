@@ -74,6 +74,14 @@ const emptySummary: AnalyticsSummary = {
   engagement: { total_ms: 0, sessions: 0 },
 };
 
+const RECENT_PAGE_SIZES = [20, 50, 100] as const;
+
+function dateRange(filters: Filters) {
+  const fromIso = new Date(`${filters.from}T00:00:00`).toISOString();
+  const toIso = new Date(`${filters.to}T23:59:59.999`).toISOString();
+  return { fromIso, toIso, valid: new Date(toIso) > new Date(fromIso) };
+}
+
 const eventLabels: Record<string, string> = {
   page_view: "Odsłona",
   catalog_view: "Katalog",
@@ -154,6 +162,11 @@ export function AdminAnalytics() {
   const [summary, setSummary] = useState<AnalyticsSummary>(emptySummary);
   const [previous, setPrevious] = useState<AnalyticsSummary>(emptySummary);
   const [recent, setRecent] = useState<RecentEvent[]>([]);
+  const [recentPage, setRecentPage] = useState(0);
+  const [recentPageSize, setRecentPageSize] = useState<number>(RECENT_PAGE_SIZES[0]);
+  const [recentTotal, setRecentTotal] = useState(0);
+  const [recentLoading, setRecentLoading] = useState(true);
+  const [recentMessage, setRecentMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
@@ -164,9 +177,8 @@ export function AdminAnalytics() {
       return;
     }
     setLoading(true);
-    const fromIso = new Date(`${applied.from}T00:00:00`).toISOString();
-    const toIso = new Date(`${applied.to}T23:59:59.999`).toISOString();
-    if (new Date(toIso) <= new Date(fromIso)) {
+    const { fromIso, toIso, valid } = dateRange(applied);
+    if (!valid) {
       setMessage("Data „do” musi być późniejsza niż data „od”.");
       setLoading(false);
       return;
@@ -180,34 +192,94 @@ export function AdminAnalytics() {
       p_device: applied.device || null,
       p_source: applied.source || null,
     };
-    const [currentResult, previousResult, recentResult] = await Promise.all([
+    const [currentResult, previousResult] = await Promise.all([
       supabase.rpc("analytics_summary", { p_from: fromIso, p_to: toIso, ...params }),
       supabase.rpc("analytics_summary", { p_from: previousFrom, p_to: previousTo, ...params }),
-      supabase.rpc("analytics_recent_events", { p_from: fromIso, p_to: toIso, ...params, p_limit: 100 }),
     ]);
-    const error = currentResult.error ?? previousResult.error ?? recentResult.error;
+    const error = currentResult.error ?? previousResult.error;
     if (error) {
       setMessage(error.message);
       setSummary(emptySummary);
       setPrevious(emptySummary);
-      setRecent([]);
     } else {
       setSummary(asSummary(currentResult.data));
       setPrevious(asSummary(previousResult.data));
-      setRecent((recentResult.data ?? []) as unknown as RecentEvent[]);
       setMessage("");
     }
     setLoading(false);
   }, [applied, supabase]);
+
+  const loadRecent = useCallback(async () => {
+    if (!supabase) {
+      setRecentMessage("Brak konfiguracji Supabase.");
+      setRecentLoading(false);
+      return;
+    }
+    const { fromIso, toIso, valid } = dateRange(applied);
+    if (!valid) {
+      setRecentMessage("Data „do” musi być późniejsza niż data „od”.");
+      setRecent([]);
+      setRecentTotal(0);
+      setRecentLoading(false);
+      return;
+    }
+
+    setRecentLoading(true);
+    let query = supabase
+      .from("analytics_events")
+      .select("event_id,event_name,received_at,path,session_key,element_key,props", { count: "exact" })
+      .gte("received_at", fromIso)
+      .lt("received_at", toIso)
+      .eq("is_test", false);
+    if (applied.language) query = query.eq("language", applied.language);
+    if (applied.currency) query = query.eq("currency", applied.currency);
+    if (applied.device) query = query.eq("device_type", applied.device);
+    if (applied.source) query = query.eq("referrer_host", applied.source);
+
+    const offset = recentPage * recentPageSize;
+    const { data, error, count } = await query
+      .order("received_at", { ascending: false })
+      .range(offset, offset + recentPageSize - 1);
+
+    if (error) {
+      setRecentMessage(error.message);
+      setRecent([]);
+      setRecentTotal(0);
+    } else {
+      setRecent((data ?? []).map((row) => {
+        const props = (row.props ?? {}) as Record<string, unknown>;
+        return {
+          event_id: String(row.event_id),
+          event_name: String(row.event_name),
+          received_at: String(row.received_at),
+          path: typeof row.path === "string" ? row.path : null,
+          session_key: String(row.session_key),
+          element_key: typeof row.element_key === "string" ? row.element_key : null,
+          artwork_slug: typeof props.artwork_slug === "string" ? props.artwork_slug : null,
+        };
+      }));
+      setRecentTotal(count ?? 0);
+      setRecentMessage("");
+    }
+    setRecentLoading(false);
+  }, [applied, recentPage, recentPageSize, supabase]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadRecent(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadRecent]);
+
+  const recentPageCount = Math.max(1, Math.ceil(recentTotal / recentPageSize));
+
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setApplied({ ...draft });
+    setRecentPage(0);
   }
 
   function quickRange(days: number) {
@@ -216,12 +288,14 @@ export function AdminAnalytics() {
     const next = { ...draft, from, to };
     setDraft(next);
     setApplied(next);
+    setRecentPage(0);
   }
 
   function resetFilters() {
     const next = { from: defaultFromInput(), to: todayInput(), language: "", currency: "", device: "", source: "" };
     setDraft(next);
     setApplied(next);
+    setRecentPage(0);
   }
 
   const filterOptions = useMemo(() => ({
@@ -309,7 +383,7 @@ export function AdminAnalytics() {
   return <section className="admin-analytics">
     <div className="admin-section-title">
       <div>
-        <h2>Analityka</h2>
+        <h2>Analiza ruchu</h2>
         <p className="admin-help">Dane pierwszoosobowe z wybranego zakresu. Raporty są agregowane po stronie bazy.</p>
       </div>
       <div className="admin-form-actions">
@@ -505,7 +579,11 @@ export function AdminAnalytics() {
       </div>
 
       <article className="analytics-card">
-        <h3>Ostatnie zdarzenia</h3>
+        <div className="analytics-card-heading">
+          <h3>Ostatnie zdarzenia</h3>
+          <span className="admin-help">Strona {recentPage + 1} z {recentPageCount} · {recentTotal.toLocaleString("pl-PL")} zdarzeń</span>
+        </div>
+        {recentMessage ? <p className="admin-error">{recentMessage}</p> : null}
         <div className="admin-table-scroll">
           <table className="analytics-table analytics-events-table">
             <thead><tr><th>Data</th><th>Zdarzenie</th><th>Ścieżka</th><th>Sesja</th><th>Dzieło</th></tr></thead>
@@ -515,8 +593,26 @@ export function AdminAnalytics() {
               <td>{event.path ?? "—"}</td>
               <td>{event.session_key.slice(0, 8)}</td>
               <td>{event.artwork_slug || "—"}</td>
-            </tr>)}{!recent.length && <tr><td colSpan={5}>Brak zdarzeń.</td></tr>}</tbody>
+            </tr>)}{!recent.length && <tr><td colSpan={5}>{recentLoading ? "Ładowanie…" : "Brak zdarzeń."}</td></tr>}</tbody>
           </table>
+        </div>
+        <div className="analytics-pagination">
+          <label className="admin-field">Na stronie
+            <select
+              value={recentPageSize}
+              onChange={(event) => {
+                setRecentPageSize(Number(event.target.value));
+                setRecentPage(0);
+              }}
+              disabled={recentLoading}
+            >
+              {RECENT_PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
+          <div className="analytics-pagination-nav">
+            <button type="button" className="admin-button" onClick={() => setRecentPage((page) => Math.max(0, page - 1))} disabled={recentLoading || recentPage === 0}>Poprzednia</button>
+            <button type="button" className="admin-button" onClick={() => setRecentPage((page) => Math.min(recentPageCount - 1, page + 1))} disabled={recentLoading || recentPage >= recentPageCount - 1}>Następna</button>
+          </div>
         </div>
       </article>
     </> : null}

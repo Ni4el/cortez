@@ -1,5 +1,7 @@
 export type SaleMode = "direct" | "inquiry" | "none";
 
+export const artworkPlaces = ["galeria36 Kraków", "katowicka", "krasinskiego"] as const;
+
 export type Artwork = {
   id: string;
   slug: string;
@@ -88,19 +90,6 @@ export type Room = {
   hotspots: RoomHotspot[];
 };
 
-export function isPublicArtwork(artwork: Artwork) {
-  return artwork.isPublished;
-}
-
-export function canOfferDirectSale(artwork: Artwork) {
-  return (
-    isPublicArtwork(artwork) &&
-    artwork.availability === "available" &&
-    artwork.saleMode === "direct" &&
-    typeof artwork.price === "number"
-  );
-}
-
 export const availabilityLabels: Record<Artwork["availability"], string> = {
   available: "Dostępne",
   reserved: "Zarezerwowane",
@@ -180,33 +169,5 @@ export function sortArtworksBySizeDescending(artworks: Artwork[]): Artwork[] {
       return maxDimB - maxDimA;
     }
     return 0;
-  });
-}
-
-export type ArtworkSort = "default" | "order-desc" | "year-asc" | "year-desc" | "price-asc" | "price-desc" | "newest";
-
-export function sortArtworks(artworks: Artwork[], sort: ArtworkSort): Artwork[] {
-  if (sort === "default") return artworks;
-  if (sort === "order-desc") {
-    return [...artworks].sort((a, b) => (b.order ?? 0) - (a.order ?? 0) || (a.title ?? "").localeCompare(b.title ?? "", "pl", { sensitivity: "base", numeric: true }));
-  }
-  return [...artworks].sort((a, b) => {
-    if (sort === "year-asc" || sort === "year-desc") {
-      const first = a.year?.trim();
-      const second = b.year?.trim();
-      if (!first || !second) return first ? -1 : second ? 1 : 0;
-      const comparison = first.localeCompare(second, "pl", { numeric: true });
-      return sort === "year-asc" ? comparison : -comparison;
-    }
-    if (sort === "price-asc" || sort === "price-desc") {
-      const first = a.price;
-      const second = b.price;
-      if (first == null || second == null) return first != null ? -1 : second != null ? 1 : 0;
-      return sort === "price-asc" ? first - second : second - first;
-    }
-    const first = a.createdAt ? Date.parse(a.createdAt) : NaN;
-    const second = b.createdAt ? Date.parse(b.createdAt) : NaN;
-    if (!Number.isFinite(first) || !Number.isFinite(second)) return Number.isFinite(first) ? -1 : Number.isFinite(second) ? 1 : 0;
-    return second - first;
   });
 }

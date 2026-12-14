@@ -263,6 +263,672 @@
           }
         ]
       }
+    },
+    "en": {
+      "terms": {
+        "title": "Terms of sale",
+        "intro": "These terms set out the rules for the sale of artworks offered through the cortez-malarz.pl website, including paintings available in the catalogue and works made to individual order. The seller is {{sellerName}}. Contact and registration details are provided in the “Seller details” document.",
+        "sections": [
+          {
+            "id": "postanowienia-ogolne",
+            "title": "General provisions",
+            "paragraphs": [
+              "These terms apply to sale contracts concluded with consumers and, to the extent not regulated separately, with businesses.",
+              "A consumer is a natural person making a purchase for purposes not directly related to their business or professional activity.",
+              "Contact with the seller is possible at {{email}} and at the address indicated in the “Seller details” document."
+            ]
+          },
+          {
+            "id": "zakres-oferty",
+            "title": "Scope of the offer",
+            "paragraphs": [
+              "The subject of sale is original artworks, in particular paintings, as well as works made to individual order.",
+              "Basic information about a work, such as the title, technique, dimensions, year of creation and price, if given, is published in the catalogue. The price may be expressed in Polish zlotys or in another currency selected on the website.",
+              "The availability of a work is indicated by its status. A reserved or sold work is not available for purchase unless the parties agree otherwise.",
+              "Information about the planned completion date of a commissioned work is agreed individually before the contract is concluded."
+            ]
+          },
+          {
+            "id": "skladanie-zamowienia",
+            "title": "Placing an order",
+            "paragraphs": [
+              "An order may be placed using the form available on the artwork page or by e-mail. Before sending an order, the customer confirms their details and confirms that they have read these terms and the privacy policy.",
+              "Placing an order constitutes an offer to conclude a contract. The contract is concluded when the seller confirms acceptance of the order by e-mail sent to the address provided by the customer.",
+              "A reservation of a work is valid for {{reservationDays}} days unless the parties agree otherwise. After the reservation expires, the work may return to sale."
+            ]
+          },
+          {
+            "id": "cena-i-platnosc",
+            "title": "Price and payment",
+            "paragraphs": [
+              "The price shown with the work is a gross price unless stated otherwise. Delivery costs and any additional costs, such as framing, are confirmed before the order is fulfilled.",
+              "Payment is made by bank transfer to the account indicated in the order confirmation. The order number or the title of the work should be provided in the transfer title.",
+              "The order is fulfilled after the payment is credited, unless the parties agree otherwise. Confirmation of acceptance of the order is not confirmation of payment."
+            ]
+          },
+          {
+            "id": "dostawa",
+            "title": "Delivery",
+            "paragraphs": [
+              "The method, cost and expected delivery date are agreed individually and confirmed by e-mail. The seller delivers within Poland and abroad.",
+              "The painting is carefully protected for transport. A certificate of authenticity is included with the shipment.",
+              "At the customer's request, the stretcher can be removed and the painting sent with the canvas rolled in a tube. For framed works, the painting may be shipped in its frame or with the frame dismantled.",
+              "The customer should check the condition of the shipment on delivery. Visible damage should be reported to the carrier and the seller."
+            ]
+          },
+          {
+            "id": "potwierdzenie-zamowienia",
+            "title": "Order confirmation on a durable medium",
+            "paragraphs": [
+              "After the contract is concluded, the seller sends the customer an order confirmation to the e-mail address provided. The confirmation contains at least: the seller's details, a description of the work, the price, delivery costs, the method and date of payment, the expected delivery date, information about the right of withdrawal or its absence, and the complaint rules.",
+              "An e-mail that can be stored and reproduced in an unchanged form is treated as a durable medium. The customer should keep the order confirmation.",
+              "If significant terms of the order change after the contract is concluded, the seller confirms them again by e-mail."
+            ]
+          },
+          {
+            "id": "prawo-odstapienia",
+            "title": "Right of withdrawal from the contract",
+            "paragraphs": [
+              "A consumer has the right to withdraw from the sale contract within 14 days of delivery of the work, without giving a reason and without incurring costs other than those indicated in these terms.",
+              "The withdrawal statement may be submitted by e-mail to {{email}} or in writing to the seller's address. A model withdrawal form may be used, but this is not obligatory.",
+              "The consumer returns the work within 14 days of submitting the withdrawal statement. The direct cost of return is borne by the consumer. The seller refunds the payment received, including the delivery cost to the extent required by law, within 14 days of receiving the statement or proof of return of the work.",
+              "The right of withdrawal does not apply in the cases set out in Article 38 of the Polish Consumer Rights Act, in particular in relation to non-prefabricated items produced according to the consumer's specification, such as a painting made to individual order. Information about this exclusion is provided before the contract is concluded."
+            ]
+          },
+          {
+            "id": "zwroty-i-reklamacje",
+            "title": "Returns and complaints",
+            "paragraphs": [
+              "Complaints concerning damage, defects in the work or non-conformity with the description may be submitted by e-mail to {{email}}. The report should include the order number, a description of the problem and, if possible, photographs.",
+              "The seller considers a complaint within 14 days of receipt and informs the customer how it has been resolved.",
+              "The consumer has rights relating to non-conformity of goods with the contract for 2 years from delivery of the work. Depending on the nature of the defect, the consumer may request repair, replacement, a price reduction or withdraw from the contract in accordance with the applicable provisions.",
+              "The returned work should be properly protected to avoid damage in transport."
+            ]
+          },
+          {
+            "id": "dane-osobowe",
+            "title": "Personal data",
+            "paragraphs": [
+              "The rules for processing personal data, including e-mails, form data and correspondence, are described in the Privacy Policy available on the website at /zamow/polityka-prywatnosci."
+            ]
+          },
+          {
+            "id": "postanowienia-koncowe",
+            "title": "Final provisions",
+            "paragraphs": [
+              "Matters not regulated by these terms are governed by Polish law, in particular the Civil Code and the Consumer Rights Act.",
+              "Amendments to these terms do not affect rights acquired by customers before they come into effect. The current version of the terms is always available on the website.",
+              "Date of last update of the document: 10 December 2026."
+            ]
+          }
+        ]
+      },
+      "privacy": {
+        "title": "Privacy policy",
+        "intro": "This policy describes how we process the personal data of people using the cortez-malarz.pl website, sending messages via the contact form, placing orders or corresponding with the seller.",
+        "sections": [
+          {
+            "id": "administrator",
+            "title": "Data controller",
+            "paragraphs": [
+              "The controller of personal data is {{sellerName}}, seller of artworks.",
+              "Contact for personal data matters: {{email}} and the address indicated in the “Seller details” document."
+            ]
+          },
+          {
+            "id": "zakres-danych",
+            "title": "Scope of data processed",
+            "paragraphs": [
+              "We process data provided voluntarily: e-mail address, first and last name, delivery address, data needed to issue a sales document, the content of messages and information about the ordered work.",
+              "As part of the website's operation, technical data such as the IP address, browser information and timestamps may be recorded.",
+              "The contact form and the reservation form transmit the data necessary to handle an enquiry or order. We do not require data that is not needed."
+            ]
+          },
+          {
+            "id": "cele-podstawy",
+            "title": "Purposes and legal bases",
+            "paragraphs": [
+              "We process data for the following purposes: performance of a contract or taking steps before its conclusion (Article 6(1)(b) GDPR); responding to correspondence and handling enquiries (Article 6(1)(f) GDPR); fulfilment of tax and accounting obligations (Article 6(1)(c) GDPR); establishing or defending against claims and ensuring the security of the website (Article 6(1)(f) GDPR); and, to the extent you consent, for example to receive marketing information (Article 6(1)(a) GDPR)."
+            ]
+          },
+          {
+            "id": "odbiorcy",
+            "title": "Data recipients",
+            "paragraphs": [
+              "Data may be transferred to entities supporting the seller: hosting and infrastructure providers (Cloudflare), database provider (Supabase), e-mail provider, payment operator, if implemented, courier companies, accounting office and IT service providers.",
+              "Data may be disclosed to public authorities where required by law.",
+              "If data is processed outside the European Economic Area, this is done on the basis of standard contractual clauses or another basis provided for in the GDPR."
+            ]
+          },
+          {
+            "id": "okres-przechowywania",
+            "title": "Retention period",
+            "paragraphs": [
+              "Data related to an order is stored for the duration of its fulfilment and then for the period required by tax and accounting regulations, at least 5 years.",
+              "Correspondence is stored until the matter is concluded and the limitation periods for claims have expired.",
+              "Technical data is stored for the period necessary to ensure the security and stability of the website."
+            ]
+          },
+          {
+            "id": "prawa",
+            "title": "Your rights",
+            "paragraphs": [
+              "You have the right to access your data, rectify it, erase it, restrict processing, transfer it, object to processing and withdraw consent at any time, without affecting the lawfulness of prior processing.",
+              "You may lodge a complaint with the President of the Polish Data Protection Authority (UODO).",
+              "To exercise your rights, write to {{email}}. We will respond without undue delay, and no later than within one month."
+            ]
+          },
+          {
+            "id": "cookies",
+            "title": "Cookies and browser storage",
+            "paragraphs": [
+              "The website uses necessary cookies and browser storage, among other things to remember the language, currency and theme.",
+              "We do not use marketing cookies or profiling unless this is implemented and described in a separate notice.",
+              "You can manage cookies in your browser settings. Restricting necessary cookies may affect the operation of the website."
+            ]
+          },
+          {
+            "id": "analityka",
+            "title": "Internal analytics",
+            "paragraphs": [
+              "We run our own first-party traffic analytics to better understand how the website is used. We store a session identifier in the browser's session storage, information about visited subpages, clicks on marked interface elements, language, currency and device type.",
+              "We do not store e-mail addresses, form contents, raw IP addresses or full contact details. An IP address may be used only temporarily to limit abuse and is not stored in analytics tables.",
+              "Analytics data is stored for a limited time and is available only to the website administrator. We do not combine it with personal data or use it for advertising profiling."
+            ]
+          },
+          {
+            "id": "profilowanie",
+            "title": "Automated decisions",
+            "paragraphs": [
+              "We do not make decisions about you solely by automated means, including not profiling you in a way that produces legal effects."
+            ]
+          },
+          {
+            "id": "kontakt-zmiany",
+            "title": "Contact and changes to the policy",
+            "paragraphs": [
+              "For matters concerning personal data, contact {{email}}.",
+              "The policy may be updated. The current version is always available on the website."
+            ]
+          }
+        ]
+      },
+      "seller": {
+        "title": "Seller details",
+        "intro": "The seller of the works offered on the cortez-malarz.pl website is:",
+        "sections": [
+          {
+            "id": "dane",
+            "title": "Basic details",
+            "list": [
+              "Name: {{sellerName}}",
+              "E-mail address: {{email}}",
+              "Address: {{sellerAddress}}",
+              "Bank account number: provided in the order confirmation"
+            ]
+          },
+          {
+            "id": "kontakt",
+            "title": "Contact",
+            "paragraphs": [
+              "For orders, delivery, returns and complaints, contact is possible at {{email}}.",
+              "Correspondence may also be sent to the address indicated above."
+            ]
+          },
+          {
+            "id": "informacje-prawne",
+            "title": "Legal information",
+            "paragraphs": [
+              "The seller is responsible for the conformity of the work with the contract. Information about the right of withdrawal, delivery, payments, returns and complaints is set out in the Terms of sale.",
+              "The rules for processing personal data are described in the Privacy policy."
+            ]
+          }
+        ]
+      }
+    },
+    "de": {
+      "terms": {
+        "title": "Verkaufsbedingungen",
+        "intro": "Diese Bedingungen regeln den Verkauf von Kunstwerken, die über die Website cortez-malarz.pl angeboten werden, einschließlich der im Katalog verfügbaren Gemälde und der auf individuelle Bestellung angefertigten Arbeiten. Verkäufer ist {{sellerName}}. Kontakt- und Registerdaten finden Sie im Dokument „Angaben zum Verkäufer“.",
+        "sections": [
+          {
+            "id": "postanowienia-ogolne",
+            "title": "Allgemeine Bestimmungen",
+            "paragraphs": [
+              "Diese Bedingungen gelten für Kaufverträge mit Verbrauchern und, soweit nicht gesondert geregelt, mit Unternehmern.",
+              "Verbraucher ist eine natürliche Person, die einen Kauf zu Zwecken tätigt, die nicht unmittelbar mit ihrer gewerblichen oder beruflichen Tätigkeit zusammenhängen.",
+              "Der Kontakt zum Verkäufer ist unter der E-Mail-Adresse {{email}} sowie unter der im Dokument „Angaben zum Verkäufer“ genannten Anschrift möglich."
+            ]
+          },
+          {
+            "id": "zakres-oferty",
+            "title": "Umfang des Angebots",
+            "paragraphs": [
+              "Gegenstand des Verkaufs sind originale Kunstwerke, insbesondere Gemälde, sowie auf individuelle Bestellung angefertigte Arbeiten.",
+              "Grundlegende Informationen zum Werk, wie Titel, Technik, Maße, Entstehungsjahr und Preis, sofern angegeben, werden im Katalog veröffentlicht. Der Preis kann in polnischen Złoty oder in einer anderen auf der Website ausgewählten Währung angegeben werden.",
+              "Die Verfügbarkeit eines Werkes wird durch seinen Status angezeigt. Ein reserviertes oder verkauftes Werk ist nicht zum Kauf verfügbar, sofern die Parteien nichts anderes vereinbaren.",
+              "Informationen über den geplanten Fertigstellungstermin einer Auftragsarbeit werden vor Vertragsschluss individuell vereinbart."
+            ]
+          },
+          {
+            "id": "skladanie-zamowienia",
+            "title": "Bestellung",
+            "paragraphs": [
+              "Eine Bestellung kann über das auf der Werkseite verfügbare Formular oder per E-Mail aufgegeben werden. Vor dem Absenden der Bestellung bestätigt der Kunde seine Angaben sowie die Kenntnisnahme dieser Bedingungen und der Datenschutzerklärung.",
+              "Die Bestellung stellt ein Angebot zum Abschluss eines Vertrags dar. Der Vertrag kommt zustande, sobald der Verkäufer die Annahme der Bestellung per E-Mail an die vom Kunden angegebene Adresse bestätigt.",
+              "Eine Reservierung des Werkes gilt für {{reservationDays}} Tage, sofern die Parteien keinen anderen Zeitraum vereinbaren. Nach Ablauf der Reservierung kann das Werk wieder zum Verkauf stehen."
+            ]
+          },
+          {
+            "id": "cena-i-platnosc",
+            "title": "Preis und Zahlung",
+            "paragraphs": [
+              "Der beim Werk angegebene Preis ist ein Bruttopreis, sofern nichts anderes angegeben ist. Versandkosten und etwaige zusätzliche Kosten, beispielsweise für die Rahmung, werden vor der Ausführung der Bestellung bestätigt.",
+              "Die Zahlung erfolgt per Banküberweisung auf das in der Bestellbestätigung angegebene Konto. Im Verwendungszweck sind die Bestellnummer oder der Titel des Werkes anzugeben.",
+              "Die Bestellung wird nach Gutschrift der Zahlung ausgeführt, sofern die Parteien nichts anderes vereinbaren. Die Bestätigung der Bestellung ist keine Zahlungsbestätigung."
+            ]
+          },
+          {
+            "id": "dostawa",
+            "title": "Lieferung",
+            "paragraphs": [
+              "Art, Kosten und voraussichtlicher Liefertermin werden individuell vereinbart und per E-Mail bestätigt. Der Verkäufer liefert innerhalb Polens und ins Ausland.",
+              "Das Gemälde wird für den Transport sorgfältig geschützt. Der Sendung liegt ein Echtheitszertifikat bei.",
+              "Auf Wunsch des Kunden kann der Keilrahmen demontiert und das Gemälde mit gerollter Leinwand in einer Rolle versandt werden. Bei gerahmten Arbeiten ist der Versand im Rahmen oder mit demontiertem Rahmen möglich.",
+              "Der Kunde sollte den Zustand der Sendung bei Erhalt prüfen. Sichtbare Schäden sind dem Frachtführer und dem Verkäufer zu melden."
+            ]
+          },
+          {
+            "id": "potwierdzenie-zamowienia",
+            "title": "Bestellbestätigung auf einem dauerhaften Datenträger",
+            "paragraphs": [
+              "Nach Vertragsschluss sendet der Verkäufer dem Kunden eine Bestellbestätigung an die angegebene E-Mail-Adresse. Die Bestätigung enthält mindestens: Angaben zum Verkäufer, eine Beschreibung des Werkes, den Preis, Versandkosten, Art und Termin der Zahlung, den voraussichtlichen Liefertermin, Informationen zum Widerrufsrecht oder dessen Ausschluss sowie die Reklamationsregeln.",
+              "Eine E-Mail, die gespeichert und unverändert wiedergegeben werden kann, gilt als dauerhafter Datenträger. Der Kunde sollte die Bestellbestätigung aufbewahren.",
+              "Ändern sich nach Vertragsschluss wesentliche Bedingungen der Bestellung, bestätigt der Verkäufer diese erneut per E-Mail."
+            ]
+          },
+          {
+            "id": "prawo-odstapienia",
+            "title": "Widerrufsrecht",
+            "paragraphs": [
+              "Der Verbraucher hat das Recht, den Kaufvertrag innerhalb von 14 Tagen ab Lieferung des Werkes ohne Angabe von Gründen und ohne andere als die in diesen Bedingungen genannten Kosten zu widerrufen.",
+              "Die Widerrufserklärung kann per E-Mail an {{email}} oder schriftlich an die Anschrift des Verkäufers abgegeben werden. Ein Muster-Widerrufsformular kann verwendet werden, ist aber nicht verpflichtend.",
+              "Der Verbraucher sendet das Werk innerhalb von 14 Tagen nach Abgabe der Widerrufserklärung zurück. Die unmittelbaren Rücksendekosten trägt der Verbraucher. Der Verkäufer erstattet die erhaltene Zahlung einschließlich der Versandkosten im gesetzlich erforderlichen Umfang innerhalb von 14 Tagen nach Erhalt der Erklärung oder des Nachweises der Rücksendung des Werkes.",
+              "Das Widerrufsrecht besteht nicht in den in Art. 38 des polnischen Verbraucherrechtsgesetzes genannten Fällen, insbesondere bei nicht vorgefertigten Gegenständen, die nach der Spezifikation des Verbrauchers hergestellt wurden, wie ein auf individuelle Bestellung gemaltes Bild. Über diesen Ausschluss wird vor Vertragsschluss informiert."
+            ]
+          },
+          {
+            "id": "zwroty-i-reklamacje",
+            "title": "Rücksendungen und Reklamationen",
+            "paragraphs": [
+              "Reklamationen wegen Beschädigung, Mängeln des Werkes oder Abweichung von der Beschreibung können per E-Mail an {{email}} eingereicht werden. Die Meldung sollte die Bestellnummer, eine Beschreibung des Problems und, wenn möglich, Fotos enthalten.",
+              "Der Verkäufer bearbeitet die Reklamation innerhalb von 14 Tagen nach Erhalt und informiert den Kunden über die Art der Erledigung.",
+              "Dem Verbraucher stehen wegen der Nichtübereinstimmung der Ware mit dem Vertrag zwei Jahre ab Lieferung des Werkes Rechte zu. Je nach Art des Mangels kann der Verbraucher nach den geltenden Vorschriften Nachbesserung, Ersatz, Preisminderung oder Rücktritt vom Vertrag verlangen.",
+              "Das zurückgesandte Werk ist angemessen zu schützen, um Schäden beim Transport zu vermeiden."
+            ]
+          },
+          {
+            "id": "dane-osobowe",
+            "title": "Personenbezogene Daten",
+            "paragraphs": [
+              "Die Regeln zur Verarbeitung personenbezogener Daten, einschließlich E-Mails, Formulardaten und Korrespondenz, sind in der auf der Website unter /zamow/polityka-prywatnosci verfügbaren Datenschutzerklärung beschrieben."
+            ]
+          },
+          {
+            "id": "postanowienia-koncowe",
+            "title": "Schlussbestimmungen",
+            "paragraphs": [
+              "In Angelegenheiten, die in diesen Bedingungen nicht geregelt sind, gilt polnisches Recht, insbesondere das Zivilgesetzbuch und das Verbraucherrechtsgesetz.",
+              "Änderungen der Bedingungen berühren keine Rechte, die Kunden vor deren Inkrafttreten erworben haben. Die aktuelle Fassung der Bedingungen ist stets auf der Website verfügbar.",
+              "Datum der letzten Aktualisierung des Dokuments: 10. Dezember 2026."
+            ]
+          }
+        ]
+      },
+      "privacy": {
+        "title": "Datenschutzerklärung",
+        "intro": "Diese Erklärung beschreibt, wie wir personenbezogene Daten von Personen verarbeiten, die die Website cortez-malarz.pl nutzen, Nachrichten über das Kontaktformular senden, Bestellungen aufgeben oder mit dem Verkäufer korrespondieren.",
+        "sections": [
+          {
+            "id": "administrator",
+            "title": "Verantwortlicher",
+            "paragraphs": [
+              "Verantwortlicher für die personenbezogenen Daten ist {{sellerName}}, Verkäufer von Kunstwerken.",
+              "Kontakt in Angelegenheiten des Datenschutzes: {{email}} sowie die im Dokument „Angaben zum Verkäufer“ genannte Anschrift."
+            ]
+          },
+          {
+            "id": "zakres-danych",
+            "title": "Umfang der verarbeiteten Daten",
+            "paragraphs": [
+              "Wir verarbeiten freiwillig bereitgestellte Daten: E-Mail-Adresse, Vor- und Nachname, Lieferanschrift, Daten zur Ausstellung eines Verkaufsbelegs, den Inhalt von Nachrichten sowie Informationen zum bestellten Werk.",
+              "Im Rahmen des Betriebs der Website können technische Daten wie IP-Adresse, Browserinformationen und Zeitstempel gespeichert werden.",
+              "Das Kontaktformular und das Reservierungsformular übermitteln die zur Bearbeitung einer Anfrage oder Bestellung erforderlichen Daten. Wir verlangen keine Daten, die nicht erforderlich sind."
+            ]
+          },
+          {
+            "id": "cele-podstawy",
+            "title": "Zwecke und Rechtsgrundlagen",
+            "paragraphs": [
+              "Wir verarbeiten Daten zu folgenden Zwecken: Erfüllung eines Vertrags oder Durchführung vorvertraglicher Maßnahmen (Art. 6 Abs. 1 lit. b DSGVO); Beantwortung von Korrespondenz und Bearbeitung von Anfragen (Art. 6 Abs. 1 lit. f DSGVO); Erfüllung steuerlicher und buchhalterischer Pflichten (Art. 6 Abs. 1 lit. c DSGVO); Geltendmachung oder Verteidigung gegen Ansprüche sowie Gewährleistung der Sicherheit der Website (Art. 6 Abs. 1 lit. f DSGVO); und, soweit Sie einwilligen, beispielsweise zum Erhalt marketingbezogener Informationen (Art. 6 Abs. 1 lit. a DSGVO)."
+            ]
+          },
+          {
+            "id": "odbiorcy",
+            "title": "Empfänger der Daten",
+            "paragraphs": [
+              "Daten können an den Verkäufer unterstützende Stellen weitergegeben werden: Hosting- und Infrastrukturanbieter (Cloudflare), Datenbankanbieter (Supabase), E-Mail-Anbieter, Zahlungsdienstleister, sofern eingeführt, Kurierunternehmen, Buchhaltungsbüro sowie IT-Dienstleister.",
+              "Daten können an öffentliche Stellen offengelegt werden, soweit dies gesetzlich vorgeschrieben ist.",
+              "Werden Daten außerhalb des Europäischen Wirtschaftsraums verarbeitet, erfolgt dies auf Grundlage der Standardvertragsklauseln oder einer anderen nach der DSGVO vorgesehenen Grundlage."
+            ]
+          },
+          {
+            "id": "okres-przechowywania",
+            "title": "Speicherdauer",
+            "paragraphs": [
+              "Bestellbezogene Daten werden für die Dauer der Ausführung und anschließend für den nach steuer- und buchhaltungsrechtlichen Vorschriften erforderlichen Zeitraum, mindestens 5 Jahre, gespeichert.",
+              "Korrespondenz wird bis zum Abschluss der Angelegenheit und bis zum Ablauf der Verjährungsfristen für Ansprüche gespeichert.",
+              "Technische Daten werden für den zur Gewährleistung der Sicherheit und Stabilität der Website erforderlichen Zeitraum gespeichert."
+            ]
+          },
+          {
+            "id": "prawa",
+            "title": "Ihre Rechte",
+            "paragraphs": [
+              "Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit, Widerspruch gegen die Verarbeitung sowie jederzeitigen Widerruf der Einwilligung, ohne dass die Rechtmäßigkeit der bisherigen Verarbeitung berührt wird.",
+              "Sie können Beschwerde beim Präsidenten des polnischen Datenschutzamtes (UODO) einlegen.",
+              "Zur Ausübung Ihrer Rechte schreiben Sie an {{email}}. Wir antworten unverzüglich, spätestens innerhalb eines Monats."
+            ]
+          },
+          {
+            "id": "cookies",
+            "title": "Cookies und Browserspeicher",
+            "paragraphs": [
+              "Die Website verwendet notwendige Cookies und Browserspeicher, unter anderem um Sprache, Währung und Design zu speichern.",
+              "Wir verwenden keine Marketing-Cookies und kein Profiling, sofern dies nicht eingeführt und in einer gesonderten Mitteilung beschrieben wird.",
+              "Sie können Cookies in den Browsereinstellungen verwalten. Die Einschränkung notwendiger Cookies kann die Funktionsweise der Website beeinträchtigen."
+            ]
+          },
+          {
+            "id": "analityka",
+            "title": "Interne Analyse",
+            "paragraphs": [
+              "Wir betreiben eine eigene First-Party-Verkehrsanalyse, um die Nutzung der Website besser zu verstehen. Wir speichern eine Sitzungskennung im Sitzungsspeicher des Browsers, Informationen zu besuchten Unterseiten, Klicks auf gekennzeichnete Schnittstellenelemente, Sprache, Währung und Gerätetyp.",
+              "Wir speichern keine E-Mail-Adressen, Formularinhalte, rohen IP-Adressen oder vollständigen Kontaktdaten. Eine IP-Adresse kann ausschließlich vorübergehend zur Begrenzung von Missbrauch verwendet werden und wird nicht in Analysetabellen gespeichert.",
+              "Analysedaten werden für einen begrenzten Zeitraum gespeichert und sind ausschließlich dem Administrator der Website zugänglich. Wir verbinden sie nicht mit personenbezogenen Daten und nutzen sie nicht für Werbeprofiling."
+            ]
+          },
+          {
+            "id": "profilowanie",
+            "title": "Automatisierte Entscheidungen",
+            "paragraphs": [
+              "Wir treffen Ihnen gegenüber keine Entscheidungen ausschließlich auf automatisierte Weise, insbesondere profilen wir Sie nicht in einer Weise, die rechtliche Wirkungen entfaltet."
+            ]
+          },
+          {
+            "id": "kontakt-zmiany",
+            "title": "Kontakt und Änderungen der Erklärung",
+            "paragraphs": [
+              "In Angelegenheiten des Datenschutzes kontaktieren Sie uns unter {{email}}.",
+              "Die Erklärung kann aktualisiert werden. Die aktuelle Fassung ist stets auf der Website verfügbar."
+            ]
+          }
+        ]
+      },
+      "seller": {
+        "title": "Angaben zum Verkäufer",
+        "intro": "Verkäufer der auf der Website cortez-malarz.pl angebotenen Werke ist:",
+        "sections": [
+          {
+            "id": "dane",
+            "title": "Grundlegende Angaben",
+            "list": [
+              "Vor- und Nachname: {{sellerName}}",
+              "E-Mail-Adresse: {{email}}",
+              "Anschrift: {{sellerAddress}}",
+              "Bankkontonummer: wird in der Bestellbestätigung mitgeteilt"
+            ]
+          },
+          {
+            "id": "kontakt",
+            "title": "Kontakt",
+            "paragraphs": [
+              "In Angelegenheiten von Bestellungen, Lieferung, Rücksendungen und Reklamationen ist der Kontakt unter der E-Mail-Adresse {{email}} möglich.",
+              "Korrespondenz kann auch an die oben genannte Anschrift gerichtet werden."
+            ]
+          },
+          {
+            "id": "informacje-prawne",
+            "title": "Rechtliche Informationen",
+            "paragraphs": [
+              "Der Verkäufer ist für die Übereinstimmung des Werkes mit dem Vertrag verantwortlich. Informationen zum Widerrufsrecht, zur Lieferung, zu Zahlungen, Rücksendungen und Reklamationen finden sich in den Verkaufsbedingungen.",
+              "Die Regeln zur Verarbeitung personenbezogener Daten sind in der Datenschutzerklärung beschrieben."
+            ]
+          }
+        ]
+      }
+    },
+    "fr": {
+      "terms": {
+        "title": "Conditions de vente",
+        "intro": "Les présentes conditions régissent la vente des œuvres d'art proposées via le site cortez-malarz.pl, y compris les tableaux disponibles au catalogue et les œuvres réalisées sur commande individuelle. Le vendeur est {{sellerName}}. Les coordonnées et données d'enregistrement figurent dans le document « Informations sur le vendeur ».",
+        "sections": [
+          {
+            "id": "postanowienia-ogolne",
+            "title": "Dispositions générales",
+            "paragraphs": [
+              "Les présentes conditions s'appliquent aux contrats de vente conclus avec des consommateurs et, dans la mesure où cela n'est pas réglé séparément, avec des professionnels.",
+              "Le consommateur est une personne physique qui effectue un achat à des fins qui ne relèvent pas directement de son activité commerciale ou professionnelle.",
+              "Le contact avec le vendeur est possible à l'adresse e-mail {{email}} ainsi qu'à l'adresse indiquée dans le document « Informations sur le vendeur »."
+            ]
+          },
+          {
+            "id": "zakres-oferty",
+            "title": "Étendue de l'offre",
+            "paragraphs": [
+              "La vente porte sur des œuvres d'art originales, notamment des tableaux, ainsi que sur des œuvres réalisées sur commande individuelle.",
+              "Les informations de base sur l'œuvre, telles que le titre, la technique, les dimensions, l'année de création et le prix, s'il est indiqué, sont publiées dans le catalogue. Le prix peut être exprimé en złoty polonais ou dans une autre devise sélectionnée sur le site.",
+              "La disponibilité de l'œuvre est indiquée par son statut. Une œuvre réservée ou vendue n'est pas disponible à l'achat, sauf accord contraire des parties.",
+              "Les informations sur la date de réalisation prévue d'une œuvre commandée sont convenues individuellement avant la conclusion du contrat."
+            ]
+          },
+          {
+            "id": "skladanie-zamowienia",
+            "title": "Passation de commande",
+            "paragraphs": [
+              "La commande peut être passée au moyen du formulaire disponible sur la page de l'œuvre ou par e-mail. Avant d'envoyer la commande, le client confirme ses coordonnées ainsi que la prise de connaissance des présentes conditions et de la politique de confidentialité.",
+              "La passation de commande constitue une offre de conclusion de contrat. Le contrat est conclu lorsque le vendeur confirme l'acceptation de la commande par e-mail à l'adresse indiquée par le client.",
+              "La réservation d'une œuvre est valable pendant {{reservationDays}} jours, sauf accord contraire des parties. À l'expiration de la réservation, l'œuvre peut être remise en vente."
+            ]
+          },
+          {
+            "id": "cena-i-platnosc",
+            "title": "Prix et paiement",
+            "paragraphs": [
+              "Le prix indiqué avec l'œuvre est un prix TTC, sauf mention contraire. Les frais de livraison et les éventuels frais supplémentaires, par exemple d'encadrement, sont confirmés avant l'exécution de la commande.",
+              "Le paiement s'effectue par virement bancaire sur le compte indiqué dans la confirmation de commande. Le numéro de commande ou le titre de l'œuvre doit être indiqué dans le libellé du virement.",
+              "La commande est exécutée après réception du paiement, sauf accord contraire des parties. La confirmation de la commande ne vaut pas confirmation du paiement."
+            ]
+          },
+          {
+            "id": "dostawa",
+            "title": "Livraison",
+            "paragraphs": [
+              "Le mode, le coût et le délai de livraison prévu sont convenus individuellement et confirmés par e-mail. Le vendeur livre en Pologne et à l'étranger.",
+              "Le tableau est soigneusement protégé pour le transport. Un certificat d'authenticité est joint à l'envoi.",
+              "À la demande du client, le châssis peut être démonté et le tableau expédié avec la toile roulée en tube. Pour les œuvres encadrées, l'expédition peut se faire avec le cadre ou avec le cadre démonté.",
+              "Le client doit vérifier l'état de l'envoi à la réception. Les dommages visibles doivent être signalés au transporteur et au vendeur."
+            ]
+          },
+          {
+            "id": "potwierdzenie-zamowienia",
+            "title": "Confirmation de commande sur support durable",
+            "paragraphs": [
+              "Après la conclusion du contrat, le vendeur envoie au client une confirmation de commande à l'adresse e-mail indiquée. La confirmation contient au moins : les coordonnées du vendeur, une description de l'œuvre, le prix, les frais de livraison, le mode et la date de paiement, le délai de livraison prévu, les informations sur le droit de rétractation ou son absence, ainsi que les règles de réclamation.",
+              "Un e-mail pouvant être conservé et reproduit à l'identique est considéré comme un support durable. Le client doit conserver la confirmation de commande.",
+              "Si des conditions essentielles de la commande changent après la conclusion du contrat, le vendeur les confirme à nouveau par e-mail."
+            ]
+          },
+          {
+            "id": "prawo-odstapienia",
+            "title": "Droit de rétractation",
+            "paragraphs": [
+              "Le consommateur a le droit de se rétracter du contrat de vente dans un délai de 14 jours à compter de la livraison de l'œuvre, sans donner de motif et sans supporter d'autres frais que ceux indiqués dans les présentes conditions.",
+              "La déclaration de rétractation peut être adressée par e-mail à {{email}} ou par écrit à l'adresse du vendeur. Un formulaire type de rétractation peut être utilisé, sans que cela soit obligatoire.",
+              "Le consommateur renvoie l'œuvre dans un délai de 14 jours à compter de la déclaration de rétractation. Les frais directs de retour sont à la charge du consommateur. Le vendeur rembourse le paiement reçu, y compris les frais de livraison dans la mesure exigée par la loi, dans un délai de 14 jours à compter de la réception de la déclaration ou de la preuve de retour de l'œuvre.",
+              "Le droit de rétractation ne s'applique pas dans les cas prévus à l'article 38 de la loi polonaise sur les droits des consommateurs, notamment pour les biens non préfabriqués, fabriqués selon les spécifications du consommateur, tels qu'un tableau peint sur commande individuelle. L'information sur cette exclusion est communiquée avant la conclusion du contrat."
+            ]
+          },
+          {
+            "id": "zwroty-i-reklamacje",
+            "title": "Retours et réclamations",
+            "paragraphs": [
+              "Les réclamations concernant un dommage, des défauts de l'œuvre ou une non-conformité avec la description peuvent être adressées par e-mail à {{email}}. La réclamation doit inclure le numéro de commande, une description du problème et, si possible, des photos.",
+              "Le vendeur examine la réclamation dans un délai de 14 jours à compter de sa réception et informe le client de la manière dont elle a été traitée.",
+              "Le consommateur dispose de droits au titre de la non-conformité du bien avec le contrat pendant 2 ans à compter de la livraison de l'œuvre. Selon la nature du défaut, le consommateur peut demander la réparation, le remplacement, une réduction du prix ou se rétracter du contrat conformément aux dispositions applicables.",
+              "L'œuvre retournée doit être correctement protégée afin d'éviter tout dommage lors du transport."
+            ]
+          },
+          {
+            "id": "dane-osobowe",
+            "title": "Données personnelles",
+            "paragraphs": [
+              "Les règles de traitement des données personnelles, y compris les e-mails, les données des formulaires et la correspondance, sont décrites dans la politique de confidentialité disponible sur le site à l'adresse /zamow/polityka-prywatnosci."
+            ]
+          },
+          {
+            "id": "postanowienia-koncowe",
+            "title": "Dispositions finales",
+            "paragraphs": [
+              "Les questions non régies par les présentes conditions sont soumises au droit polonais, notamment au Code civil et à la loi sur les droits des consommateurs.",
+              "Les modifications des conditions ne portent pas atteinte aux droits acquis par les clients avant leur entrée en vigueur. La version actuelle des conditions est toujours disponible sur le site.",
+              "Date de dernière mise à jour du document : 10 décembre 2026."
+            ]
+          }
+        ]
+      },
+      "privacy": {
+        "title": "Politique de confidentialité",
+        "intro": "La présente politique décrit la manière dont nous traitons les données personnelles des personnes utilisant le site cortez-malarz.pl, envoyant des messages via le formulaire de contact, passant des commandes ou correspondant avec le vendeur.",
+        "sections": [
+          {
+            "id": "administrator",
+            "title": "Responsable du traitement",
+            "paragraphs": [
+              "Le responsable du traitement des données personnelles est {{sellerName}}, vendeur d'œuvres d'art.",
+              "Contact pour les questions relatives aux données personnelles : {{email}} ainsi que l'adresse indiquée dans le document « Informations sur le vendeur »."
+            ]
+          },
+          {
+            "id": "zakres-danych",
+            "title": "Étendue des données traitées",
+            "paragraphs": [
+              "Nous traitons les données fournies volontairement : adresse e-mail, nom et prénom, adresse de livraison, données nécessaires à l'établissement d'un document de vente, contenu des messages et informations sur l'œuvre commandée.",
+              "Dans le cadre du fonctionnement du site, des données techniques telles que l'adresse IP, les informations sur le navigateur et les horodatages peuvent être enregistrées.",
+              "Le formulaire de contact et le formulaire de réservation transmettent les données nécessaires au traitement d'une demande ou d'une commande. Nous n'exigeons pas de données qui ne sont pas nécessaires."
+            ]
+          },
+          {
+            "id": "cele-podstawy",
+            "title": "Finalités et bases légales",
+            "paragraphs": [
+              "Nous traitons les données aux fins suivantes : exécution d'un contrat ou mesures précontractuelles (art. 6, par. 1, point b du RGPD) ; réponse à la correspondance et traitement des demandes (art. 6, par. 1, point f du RGPD) ; respect des obligations fiscales et comptables (art. 6, par. 1, point c du RGPD) ; constatation ou défense de droits et garantie de la sécurité du site (art. 6, par. 1, point f du RGPD) ; et, dans la mesure où vous y consentez, par exemple pour recevoir des informations marketing (art. 6, par. 1, point a du RGPD)."
+            ]
+          },
+          {
+            "id": "odbiorcy",
+            "title": "Destinataires des données",
+            "paragraphs": [
+              "Les données peuvent être transmises aux entités soutenant le vendeur : fournisseurs d'hébergement et d'infrastructure (Cloudflare), fournisseur de base de données (Supabase), fournisseur de messagerie électronique, opérateur de paiement, s'il est mis en place, sociétés de transport, cabinet comptable et prestataires de services informatiques.",
+              "Les données peuvent être divulguées aux autorités publiques lorsque la loi l'exige.",
+              "Si les données sont traitées en dehors de l'Espace économique européen, cela se fait sur la base des clauses contractuelles types ou d'une autre base prévue par le RGPD."
+            ]
+          },
+          {
+            "id": "okres-przechowywania",
+            "title": "Durée de conservation",
+            "paragraphs": [
+              "Les données liées à une commande sont conservées pendant la durée de son exécution, puis pendant la période exigée par les réglementations fiscales et comptables, soit au moins 5 ans.",
+              "La correspondance est conservée jusqu'à la clôture de l'affaire et l'expiration des délais de prescription des droits.",
+              "Les données techniques sont conservées pendant la période nécessaire à la sécurité et à la stabilité du site."
+            ]
+          },
+          {
+            "id": "prawa",
+            "title": "Vos droits",
+            "paragraphs": [
+              "Vous avez le droit d'accéder à vos données, de les rectifier, de les effacer, de limiter leur traitement, de les transférer, de vous opposer au traitement et de retirer votre consentement à tout moment, sans que cela n'affecte la licéité du traitement antérieur.",
+              "Vous pouvez introduire une réclamation auprès du Président de l'Autorité polonaise de protection des données (UODO).",
+              "Pour exercer vos droits, écrivez à {{email}}. Nous répondrons sans retard excessif, au plus tard dans un délai d'un mois."
+            ]
+          },
+          {
+            "id": "cookies",
+            "title": "Cookies et stockage du navigateur",
+            "paragraphs": [
+              "Le site utilise des cookies nécessaires et le stockage du navigateur, notamment pour mémoriser la langue, la devise et le thème.",
+              "Nous n'utilisons pas de cookies marketing ni de profilage, sauf si cela est mis en place et décrit dans une communication distincte.",
+              "Vous pouvez gérer les cookies dans les paramètres de votre navigateur. La limitation des cookies nécessaires peut affecter le fonctionnement du site."
+            ]
+          },
+          {
+            "id": "analityka",
+            "title": "Analyse interne",
+            "paragraphs": [
+              "Nous exploitons notre propre analyse de trafic first-party afin de mieux comprendre l'utilisation du site. Nous enregistrons un identifiant de session dans le stockage de session du navigateur, des informations sur les sous-pages visitées, les clics sur des éléments d'interface balisés, la langue, la devise et le type d'appareil.",
+              "Nous n'enregistrons pas les adresses e-mail, le contenu des formulaires, les adresses IP brutes ni les coordonnées complètes. Une adresse IP peut être utilisée uniquement de manière temporaire pour limiter les abus et n'est pas conservée dans les tables d'analyse.",
+              "Les données d'analyse sont conservées pendant une durée limitée et ne sont accessibles qu'à l'administrateur du site. Nous ne les associons pas à des données personnelles et ne les utilisons pas pour du profilage publicitaire."
+            ]
+          },
+          {
+            "id": "profilowanie",
+            "title": "Décisions automatisées",
+            "paragraphs": [
+              "Nous ne prenons pas de décisions vous concernant exclusivement de manière automatisée, notamment nous ne vous profilons pas d'une manière produisant des effets juridiques."
+            ]
+          },
+          {
+            "id": "kontakt-zmiany",
+            "title": "Contact et modifications de la politique",
+            "paragraphs": [
+              "Pour toute question relative aux données personnelles, contactez-nous à {{email}}.",
+              "La politique peut être mise à jour. La version actuelle est toujours disponible sur le site."
+            ]
+          }
+        ]
+      },
+      "seller": {
+        "title": "Informations sur le vendeur",
+        "intro": "Le vendeur des œuvres proposées sur le site cortez-malarz.pl est :",
+        "sections": [
+          {
+            "id": "dane",
+            "title": "Données de base",
+            "list": [
+              "Nom et prénom : {{sellerName}}",
+              "Adresse e-mail : {{email}}",
+              "Adresse : {{sellerAddress}}",
+              "Numéro de compte bancaire : communiqué dans la confirmation de commande"
+            ]
+          },
+          {
+            "id": "kontakt",
+            "title": "Contact",
+            "paragraphs": [
+              "Pour les commandes, la livraison, les retours et les réclamations, le contact est possible à l'adresse e-mail {{email}}.",
+              "La correspondance peut également être adressée à l'adresse indiquée ci-dessus."
+            ]
+          },
+          {
+            "id": "informacje-prawne",
+            "title": "Informations juridiques",
+            "paragraphs": [
+              "Le vendeur est responsable de la conformité de l'œuvre au contrat. Les informations sur le droit de rétractation, la livraison, les paiements, les retours et les réclamations figurent dans les Conditions de vente.",
+              "Les règles de traitement des données personnelles sont décrites dans la Politique de confidentialité."
+            ]
+          }
+        ]
+      }
     }
   }
 }

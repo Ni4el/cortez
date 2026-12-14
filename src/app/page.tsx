@@ -39,7 +39,7 @@ export default async function HomePage() {
           <p className="lede">{m.heroLead}</p>
           <div className="button-row">
             <Link className="button" href="#dziela" data-analytics="hero_view_works">{m.seeWorks}</Link>
-            {sectionVisibility.exhibitions && <Link className="button button-secondary" href="#wystawy" data-analytics="hero_exhibitions">{m.exploreExhibitions}</Link>}
+            <LandingLink className="button button-secondary" href="/o-artyscie" data-analytics="hero_about">{m.meetArtist}</LandingLink>
           </div>
         </div>
       </section>

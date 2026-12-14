@@ -72,7 +72,7 @@
     ]
   },
   "en": {
-    "title": "Services",
+    "title": "The artwork's journey to your collection",
     "lead": "Commissioned painting, secure shipping, framing advice and a certificate of authenticity.",
     "documents": {
       "title": "Sales documents",
@@ -145,7 +145,7 @@
     ]
   },
   "de": {
-    "title": "Leistungen",
+    "title": "Der Weg des Werkes zu Ihrer Sammlung",
     "lead": "Auftragsmalerei, sichere Lieferung, Rahmenberatung und Echtheitszertifikat.",
     "documents": {
       "title": "Verkaufsdokumente",
@@ -218,7 +218,7 @@
     ]
   },
   "fr": {
-    "title": "Services",
+    "title": "Le parcours de l'œuvre jusqu'à votre collection",
     "lead": "Peinture sur commande, expédition sécurisée, conseil d'encadrement et certificat d'authenticité.",
     "documents": {
       "title": "Documents de vente",

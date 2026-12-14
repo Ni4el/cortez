@@ -14,7 +14,7 @@ import { AdminCatalogs } from "@/components/admin-catalogs";
 import { AdminHoverImage } from "@/components/admin-hover-image";
 import { revalidateArtworkCatalog, revalidateExhibitions } from "@/app/admin/actions";
 import { sortCurrencies } from "@/lib/locale-values";
-import { availabilityLabels, formatPrice, type Artwork as CatalogArtwork } from "@/lib/catalog";
+import { artworkPlaces, availabilityLabels, formatPrice, type Artwork as CatalogArtwork } from "@/lib/catalog";
 import { formatArtworkCount } from "@/lib/dimension-catalogs";
 import { artworkFilterTextKeys, emptyArtworkFilters, filterArtworks, getArtworkFilterOptions, type ArtworkFilters } from "@/lib/artwork-filters";
 import type { Database } from "@/lib/supabase/database.types";
@@ -23,7 +23,8 @@ type Row = Record<string, string | number | boolean | null | undefined>;
 type Artwork = Row & { id: string; slug: string; title: string | null; image_id: string | null };
 type AdminCatalogArtwork = CatalogArtwork & { raw: Artwork; publicationStatus: string };
 type Tag = Row & { id: string; name: string };
-type CatalogConfig = { tag_id: string; label: string | null; sort_order: number };
+type CatalogConfig = { id: string; tag_id: string | null; label: string | null; label_translations: Record<string, string> | null; sort_order: number };
+type CatalogWork = { catalog_id: string; artwork_id: string; is_visible: boolean };
 type Room = Row & { id: string; slug: string; label: string | null; parent_room_id: string | null; is_primary: boolean; kind: "room" | "view"; artwork_id: string | null };
 type Exhibition = Row & { id: string; slug: string; title: string };
 type Media = Row & { id: string; artwork_id: string | null; room_id: string | null; exhibition_id: string | null; storage_bucket: string; storage_path: string; role: string; width: number | null; height: number | null; alt_text: string | null; is_public: boolean };
@@ -55,15 +56,14 @@ const artworkSections: { id: Section; label: string }[] = [
 const sections: { id: Section; label: string }[] = [
   { id: "gallery", label: "Galeria" },
   { id: "exhibitions", label: "Wystawy" },
-  { id: "orders", label: "Zamówienia" },
-  { id: "analytics", label: "Analityka" },
   { id: "currencies", label: "Języki i waluty" },
   { id: "ahg36", label: "Synchronizacja AHG36" },
+  { id: "analytics", label: "Analiza ruchu" },
 ];
 
 const emptyArtwork = {
-  slug: "", title: "", description: "", year: "", sale_mode: "inquiry", availability: "available",
-  method: "Olej na płótnie", size: "", place: "", author: "", publication_status: "published", frame: "false", is_main: "false", order: "0",
+  slug: "", title: "", description: "", year: "", sale_mode: "direct", availability: "available",
+  method: "Olej na płótnie", size: "", place: "katowicka", author: "", publication_status: "published", frame: "false", is_main: "false", order: "0",
 };
 const emptyRoom = { slug: "", label: "", parent_room_id: "", is_primary: false, is_published: false, sort_order: "0" };
 const emptyView = { slug: "", label: "", parent_room_id: "", artwork_id: "", is_published: false, sort_order: "0" };
@@ -92,7 +92,7 @@ export default function AdminPage() {
   const [artworks, setArtworks] = useState<Artwork[]>([]);
   const [artworkMenuOpen, setArtworkMenuOpen] = useState(false);
   const [artworkMenuSuppressed, setArtworkMenuSuppressed] = useState(false);
-  const [artworkSortField, setArtworkSortField] = useState<"order" | "title">("order");
+  const [artworkSortField, setArtworkSortField] = useState<"order" | "title" | "date">("order");
   const [artworkSortDirection, setArtworkSortDirection] = useState<"asc" | "desc">("asc");
   const [artworkSearch, setArtworkSearch] = useState("");
   const [adminFilters, setAdminFilters] = useState<ArtworkFilters>(emptyArtworkFilters);
@@ -103,6 +103,7 @@ export default function AdminPage() {
   const adminFilterToggleRef = useRef<HTMLButtonElement>(null);
   const [tags, setTags] = useState<Tag[]>([]);
   const [catalogConfigs, setCatalogConfigs] = useState<CatalogConfig[]>([]);
+  const [catalogWorks, setCatalogWorks] = useState<CatalogWork[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [exhibitions, setExhibitions] = useState<Exhibition[]>([]);
   const [media, setMedia] = useState<Media[]>([]);
@@ -172,7 +173,10 @@ export default function AdminPage() {
           height: asset.height || 900,
         };
       };
-      const thumbnailAsset = artworkMedia.find((asset) => asset.id === row.image_id) ?? artworkMedia.find((asset) => asset.role === "thumbnail");
+      const wallViewAsset = artworkMedia.find((asset) => asset.role === "wall_view");
+      const thumbnailAsset = artworkMedia.find((asset) => asset.id === row.image_id)
+        ?? artworkMedia.find((asset) => asset.role === "thumbnail")
+        ?? wallViewAsset;
       const tagsForArtwork = artworkTags
         .filter((link) => link.artwork_id === row.id)
         .flatMap((link) => {
@@ -206,7 +210,7 @@ export default function AdminPage() {
         tags: tagsForArtwork,
         images,
         thumbnail: toImage(thumbnailAsset),
-        wallView: toImage(artworkMedia.find((asset) => asset.role === "wall_view")),
+        wallView: toImage(wallViewAsset),
         highResolutionView: toImage(artworkMedia.find((asset) => asset.role === "high_resolution")),
         raw: row,
         publicationStatus: asText(row.publication_status) || "draft",
@@ -257,7 +261,8 @@ export default function AdminPage() {
       supabase.from("currencies").select("*").order("code"),
       supabase.from("artwork_prices").select("*"),
       supabase.from("artwork_reservations").select("id,artwork_id,buyer_email,status,reserved_at,created_at,expires_at,locale,price_amount,currency_code,artworks(title,size,slug)").order("created_at", { ascending: false }),
-      supabase.from("catalog_tags").select("tag_id,label,sort_order").order("sort_order"),
+      supabase.from("catalogs").select("id,tag_id,label,label_translations,sort_order").order("sort_order"),
+      supabase.from("catalog_artworks").select("catalog_id,artwork_id,is_visible"),
     ]);
     const failed = results.find((result) => result.error)?.error;
     if (failed) setError(messageFrom(failed, "Nie udało się pobrać danych panelu."));
@@ -272,6 +277,7 @@ export default function AdminPage() {
     setArtworkPrices((results[8].data ?? []) as Database["public"]["Tables"]["artwork_prices"]["Row"][]);
     setReservations((results[9].data ?? []) as Reservation[]);
     setCatalogConfigs((results[10].data ?? []) as CatalogConfig[]);
+    setCatalogWorks((results[11].data ?? []) as CatalogWork[]);
     setPriceDataReady(!results[7].error && !results[8].error);
     if (!editingArtwork) {
       setSelectedTags([]);
@@ -287,6 +293,35 @@ export default function AdminPage() {
   }, [verifyAndLoad]);
 
   function clearMessages() { setNotice(""); setError(""); }
+
+  function updatePrice(currencyCode: string, value: string) {
+    setPriceForm((current) => {
+      const next = { ...current, [currencyCode]: value };
+      if (currencyCode !== "PLN" || !value.trim()) return next;
+      const pln = Number(value.replace(",", "."));
+      if (!Number.isFinite(pln) || pln < 0) return next;
+      for (const currency of currencies) {
+        if (currency.code === "PLN") continue;
+        const rate = Number(currency.pln_rate);
+        if (!Number.isFinite(rate) || rate <= 0) continue;
+        const digits = Math.min(2, Math.max(0, Number(currency.max_fraction_digits) || 0));
+        next[currency.code] = String(Number((pln / rate).toFixed(digits)));
+      }
+      return next;
+    });
+  }
+
+  async function revalidateCatalog() {
+    if (!supabase) return;
+    const { data } = await supabase.auth.getSession();
+    await revalidateArtworkCatalog(data.session?.access_token);
+  }
+
+  async function revalidateExhibitionData() {
+    if (!supabase) return;
+    const { data } = await supabase.auth.getSession();
+    await revalidateExhibitions(data.session?.access_token);
+  }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); clearMessages(); setBusy(true);
@@ -447,7 +482,7 @@ export default function AdminPage() {
       }
       if (addedTagIds.length) {
         const { error: tagError } = await supabase.from("artwork_tags").insert(
-          addedTagIds.map((tag_id) => ({ artwork_id: artworkId, tag_id })),
+          addedTagIds.map((tag_id) => ({ artwork_id: artworkId, tag_id, is_visible: false })),
         );
         if (tagError) throw tagError;
       }
@@ -480,7 +515,7 @@ export default function AdminPage() {
       uploadedPaths.length = 0;
       createdArtworkId = undefined;
       setNotice("Dzieło zapisano.");
-      await revalidateArtworkCatalog();
+      await revalidateCatalog();
       resetArtworkForm();
       await verifyAndLoad();
     } catch (cause) {
@@ -534,7 +569,7 @@ export default function AdminPage() {
       if (mediaError) throw mediaError;
       await deleteFiles([asset]);
       setNotice("Zdjęcie usunięto.");
-      if (asset.artwork_id) await revalidateArtworkCatalog();
+      if (asset.artwork_id) await revalidateCatalog();
       await verifyAndLoad();
     } catch (cause) { setError(messageFrom(cause as { message?: string }, "Nie udało się usunąć zdjęcia.")); }
     finally { setBusy(false); }
@@ -576,7 +611,7 @@ export default function AdminPage() {
       uploadedPath = null;
       setWallViewFile(null);
       setNotice("Rzut obrazu zapisano.");
-      await revalidateArtworkCatalog();
+      await revalidateCatalog();
       await verifyAndLoad();
 
       if (existing) {
@@ -604,7 +639,7 @@ export default function AdminPage() {
       if (mediaError) throw mediaError;
       await deleteFiles([asset]);
       setNotice("Zdjęcie wystawy usunięto.");
-      await revalidateExhibitions();
+      await revalidateExhibitionData();
       await verifyAndLoad();
     } catch (cause) { setError(messageFrom(cause as { message?: string }, "Nie udało się usunąć zdjęcia wystawy.")); }
     finally { setBusy(false); }
@@ -627,7 +662,7 @@ export default function AdminPage() {
         if (updateError) throw updateError;
       }
       setNotice("Kolejność zdjęć wystawy zapisano.");
-      await revalidateExhibitions();
+      await revalidateExhibitionData();
       await verifyAndLoad();
     } catch (cause) { setError(messageFrom(cause as { message?: string }, "Nie udało się zmienić kolejności zdjęć wystawy.")); }
     finally { setBusy(false); }
@@ -735,7 +770,7 @@ export default function AdminPage() {
       setError(error.message);
     } else {
       setNotice("Status zamówienia zaktualizowano.");
-      await revalidateArtworkCatalog();
+      await revalidateCatalog();
       await verifyAndLoad();
     }
     setBusy(false);
@@ -782,7 +817,7 @@ export default function AdminPage() {
       setManualOrderArtworkId("");
       setManualOrderEmail("");
       setManualOrderPrice("");
-      await revalidateArtworkCatalog();
+      await revalidateCatalog();
       await verifyAndLoad();
     }
     setBusy(false);
@@ -927,7 +962,7 @@ export default function AdminPage() {
           if (saveError) throw saveError;
         }
       }
-      setNotice("Wystawę zapisano."); setEditingExhibition(null); setExhibitionForm(emptyExhibition); setExhibitionFiles([]); await revalidateExhibitions(); await verifyAndLoad();
+      setNotice("Wystawę zapisano."); setEditingExhibition(null); setExhibitionForm(emptyExhibition); setExhibitionFiles([]); await revalidateExhibitionData(); await verifyAndLoad();
     } catch (cause) { setError(messageFrom(cause as { message?: string }, "Nie udało się zapisać wystawy.")); }
     finally { setBusy(false); }
   }
@@ -937,7 +972,7 @@ export default function AdminPage() {
     const assets = media.filter((asset) => asset.exhibition_id === exhibition.id);
     const result = await supabase.from("exhibitions").delete().eq("id", exhibition.id);
     if (result.error) setError(result.error.message);
-    else { try { await deleteFiles(assets); setNotice("Wystawę i jej pliki usunięto."); } catch (cause) { setError(messageFrom(cause as { message?: string }, "Wystawę usunięto, ale nie wszystkie pliki.")); } await revalidateExhibitions(); await verifyAndLoad(); }
+    else { try { await deleteFiles(assets); setNotice("Wystawę i jej pliki usunięto."); } catch (cause) { setError(messageFrom(cause as { message?: string }, "Wystawę usunięto, ale nie wszystkie pliki.")); } await revalidateExhibitionData(); await verifyAndLoad(); }
   }
 
   function beginArtworkCreation() {
@@ -981,13 +1016,16 @@ export default function AdminPage() {
           </div>
         )}
                 <div className="admin-field-grid admin-field-grid-2">
-          <label className="admin-field">Tytuł<input value={artworkForm.title} onChange={(event) => setArtworkForm({ ...artworkForm, title: event.target.value })} /></label>
+          <label className="admin-field">Tytuł<input value={artworkForm.title} onChange={(event) => setArtworkForm({ ...artworkForm, title: event.target.value })} onBlur={() => { if (!editingArtwork) setArtworkForm((current) => ({ ...current, slug: current.title.trim() ? slugify(current.title) : current.slug })); }} /></label>
           <label className="admin-field">Slug<input value={artworkForm.slug} onChange={(event) => setArtworkForm({ ...artworkForm, slug: event.target.value })} placeholder="tworzy-się-z-tytułu" /></label>
         </div>
         <label className="admin-field">Opis<textarea rows={3} value={artworkForm.description} onChange={(event) => setArtworkForm({ ...artworkForm, description: event.target.value })} /></label>
         <p className="admin-help">Aby dodać tłumaczenia, zapisz dzieło i wybierz „Edytuj”. Formularz tłumaczeń znajduje się pod edytorem.</p>
-        <div className="admin-field-grid admin-field-grid-4">{[["year","Rok"],["size","Rozmiar"],["place","Miejsce"],["order","Kolejność w katalogu"]].map(([key,label]) => <label className="admin-field" key={key}>{label}<input type={key === "order" ? "number" : "text"} value={artworkForm[key]} onChange={(event) => setArtworkForm({ ...artworkForm, [key]: event.target.value })} /></label>)}</div>
-        <div className="admin-field-grid admin-price-grid">{currencies.map((currency) => <label className="admin-field" key={currency.code}>Cena {currency.code}<input type="number" min="0" step="0.01" value={priceForm[currency.code] ?? ""} onChange={(event) => setPriceForm({ ...priceForm, [currency.code]: event.target.value })} /></label>)}</div>
+        <div className="admin-field-grid admin-field-grid-4">
+          {[["year","Rok"],["size","Rozmiar"],["order","Kolejność w katalogu"]].map(([key,label]) => <label className="admin-field" key={key}>{label}<input type={key === "order" ? "number" : "text"} value={artworkForm[key]} onChange={(event) => setArtworkForm({ ...artworkForm, [key]: event.target.value })} /></label>)}
+          <label className="admin-field">Miejsce<select value={artworkForm.place} onChange={(event) => setArtworkForm({ ...artworkForm, place: event.target.value })}>{artworkPlaces.map((place) => <option key={place} value={place}>{place}</option>)}</select></label>
+        </div>
+        <div className="admin-field-grid admin-price-grid">{currencies.map((currency) => <label className="admin-field" key={currency.code}>Cena {currency.code}<input type="number" min="0" step="0.01" value={priceForm[currency.code] ?? ""} onChange={(event) => updatePrice(currency.code, event.target.value)} /></label>)}</div>
         <div className="admin-field-grid admin-field-grid-3">
           {[ ["availability","Dostępność",["available","reserved","sold","gifted","not_for_sale"]], ["publication_status","Publikacja",["draft","published","hidden"]], ["sale_mode","Tryb sprzedaży",["direct","inquiry","none"]], ["method","Technika",["","Olej na płycie","Olej na płótnie","Ołówek na papierze"]], ["author","Autor",authors.map((a) => a.id)] ].map(([key,label,options]) => <label className="admin-field" key={String(key)}>{String(label)}<select value={artworkForm[String(key)] ?? ""} onChange={(event) => setArtworkForm({ ...artworkForm, [String(key)]: event.target.value })}><option value="">—</option>{(options as string[]).map((option) => { const author = authors.find((a) => a.id === option); return <option key={option} value={option}>{author ? author.name : option}</option>})}</select></label>)}
         </div>
@@ -1021,23 +1059,15 @@ export default function AdminPage() {
         </div>
       </div>
       {sections.map((item) => <button key={item.id} type="button" className={section === item.id ? "is-active" : ""} onClick={() => { clearMessages(); setSection(item.id); resetArtworkForm(); resetAuthorForm(); setArtworkMenuOpen(false); }}>{item.label}</button>)}
+      <button type="button" className={`admin-tab-standalone${section === "orders" ? " is-active" : ""}`} onClick={() => { clearMessages(); setSection("orders"); resetArtworkForm(); resetAuthorForm(); setArtworkMenuOpen(false); }}>Zamówienia</button>
     </nav>
     {notice && <p className="admin-notice" role="status">{notice}</p>}{error && <p className="admin-error" role="alert">{error}</p>}
 
     {section === "photos" && (() => {
       const sortedAdminArtworks = [...adminCatalogArtworks].sort((a, b) => {
-        if (artworkSortField === "order") {
-          const orderA = Number(a.order ?? 0);
-          const orderB = Number(b.order ?? 0);
-          if (orderA !== orderB) {
-            return artworkSortDirection === "asc" ? orderA - orderB : orderB - orderA;
-          }
-          const titleA = String(a.title || a.slug || "").toLowerCase();
-          const titleB = String(b.title || b.slug || "").toLowerCase();
-          return titleA.localeCompare(titleB, "pl");
-        } else {
-          const titleA = String(a.title || a.slug || "").toLowerCase();
-          const titleB = String(b.title || b.slug || "").toLowerCase();
+        const titleA = String(a.title || a.slug || "").toLowerCase();
+        const titleB = String(b.title || b.slug || "").toLowerCase();
+        if (artworkSortField === "title") {
           const cmp = titleA.localeCompare(titleB, "pl");
           if (cmp !== 0) {
             return artworkSortDirection === "asc" ? cmp : -cmp;
@@ -1046,6 +1076,20 @@ export default function AdminPage() {
           const orderB = Number(b.order ?? 0);
           return artworkSortDirection === "asc" ? orderA - orderB : orderB - orderA;
         }
+        if (artworkSortField === "date") {
+          const dateA = Date.parse(a.createdAt ?? "") || 0;
+          const dateB = Date.parse(b.createdAt ?? "") || 0;
+          if (dateA !== dateB) {
+            return artworkSortDirection === "asc" ? dateA - dateB : dateB - dateA;
+          }
+          return titleA.localeCompare(titleB, "pl");
+        }
+        const orderA = Number(a.order ?? 0);
+        const orderB = Number(b.order ?? 0);
+        if (orderA !== orderB) {
+          return artworkSortDirection === "asc" ? orderA - orderB : orderB - orderA;
+        }
+        return titleA.localeCompare(titleB, "pl");
       });
       const filteredAdminArtworks = filterArtworks(sortedAdminArtworks, artworkSearch, adminFilters);
       const filterOptions = getArtworkFilterOptions(adminCatalogArtworks);
@@ -1058,9 +1102,10 @@ export default function AdminPage() {
       return <div className="admin-columns admin-artworks-columns"><div><div className="admin-section-title"><h2>Dzieła i zdjęcia</h2><button className="admin-button" type="button" onClick={beginArtworkCreation}>+ Dodaj dzieło</button></div>
         <div className="admin-sort-bar">
           <span>Sortuj po:</span>
-          <select value={artworkSortField} onChange={(e) => setArtworkSortField(e.target.value as "order" | "title")} aria-label="Pole sortowania">
+          <select value={artworkSortField} onChange={(e) => setArtworkSortField(e.target.value as "order" | "title" | "date")} aria-label="Pole sortowania">
             <option value="order">Kolejność (order)</option>
             <option value="title">Nazwa (tytuł)</option>
+            <option value="date">Data dodania</option>
           </select>
           <button type="button" className="admin-button" onClick={() => setArtworkSortDirection((dir) => (dir === "asc" ? "desc" : "asc"))} title={artworkSortDirection === "asc" ? "Zmień na malejąco (DESC)" : "Zmień na rosnąco (ASC)"}>
             {artworkSortDirection === "asc" ? "ASC ↑" : "DESC ↓"}
@@ -1192,13 +1237,16 @@ export default function AdminPage() {
         )}
         {editingArtwork && <div className="admin-image-list"><h3>Zdjęcia zapisane przy dziele</h3>{media.filter((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")).sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)).map((asset) => { const src = supabase?.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path).data.publicUrl; return <article className="admin-image-row" key={asset.id}>{src && <Image src={src} alt={String(asset.alt_text ?? "")} width={88} height={88} unoptimized />}<span>{asset.role === "thumbnail" ? "Główne" : "Dodatkowe"}</span><button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => void removeArtworkImage(editingArtwork!, asset)}>Usuń zdjęcie</button></article>; })}{!media.some((asset) => asset.artwork_id === editingArtwork!.id && (asset.role === "thumbnail" || asset.role === "high_resolution")) && <p>To dzieło nie ma jeszcze zapisanych zdjęć.</p>}</div>}
         <div className="admin-field-grid admin-field-grid-2">
-          <label className="admin-field">Tytuł<input value={artworkForm.title} onChange={(event) => setArtworkForm({ ...artworkForm, title: event.target.value })} /></label>
+          <label className="admin-field">Tytuł<input value={artworkForm.title} onChange={(event) => setArtworkForm({ ...artworkForm, title: event.target.value })} onBlur={() => { if (!editingArtwork) setArtworkForm((current) => ({ ...current, slug: current.title.trim() ? slugify(current.title) : current.slug })); }} /></label>
           <label className="admin-field">Slug<input value={artworkForm.slug} onChange={(event) => setArtworkForm({ ...artworkForm, slug: event.target.value })} placeholder="tworzy-się-z-tytułu" /></label>
         </div>
         <label className="admin-field">Opis<textarea rows={3} value={artworkForm.description} onChange={(event) => setArtworkForm({ ...artworkForm, description: event.target.value })} /></label>
         <p className="admin-help">Aby dodać tłumaczenia, zapisz dzieło i wybierz „Edytuj”. Formularz tłumaczeń znajduje się pod edytorem.</p>
-        <div className="admin-field-grid admin-field-grid-4">{[["year","Rok"],["size","Rozmiar"],["place","Miejsce"],["order","Kolejność w katalogu"]].map(([key,label]) => <label className="admin-field" key={key}>{label}<input type={key === "order" ? "number" : "text"} value={artworkForm[key]} onChange={(event) => setArtworkForm({ ...artworkForm, [key]: event.target.value })} /></label>)}</div>
-        <div className="admin-field-grid admin-price-grid">{currencies.map((currency) => <label className="admin-field" key={currency.code}>Cena {currency.code}<input type="number" min="0" step="0.01" value={priceForm[currency.code] ?? ""} onChange={(event) => setPriceForm({ ...priceForm, [currency.code]: event.target.value })} /></label>)}</div>
+        <div className="admin-field-grid admin-field-grid-4">
+          {[["year","Rok"],["size","Rozmiar"],["order","Kolejność w katalogu"]].map(([key,label]) => <label className="admin-field" key={key}>{label}<input type={key === "order" ? "number" : "text"} value={artworkForm[key]} onChange={(event) => setArtworkForm({ ...artworkForm, [key]: event.target.value })} /></label>)}
+          <label className="admin-field">Miejsce<select value={artworkForm.place} onChange={(event) => setArtworkForm({ ...artworkForm, place: event.target.value })}>{artworkPlaces.map((place) => <option key={place} value={place}>{place}</option>)}</select></label>
+        </div>
+        <div className="admin-field-grid admin-price-grid">{currencies.map((currency) => <label className="admin-field" key={currency.code}>Cena {currency.code}<input type="number" min="0" step="0.01" value={priceForm[currency.code] ?? ""} onChange={(event) => updatePrice(currency.code, event.target.value)} /></label>)}</div>
         <div className="admin-field-grid admin-field-grid-3">
           {[ ["availability","Dostępność",["available","reserved","sold","gifted","not_for_sale"]], ["publication_status","Publikacja",["draft","published","hidden"]], ["sale_mode","Tryb sprzedaży",["direct","inquiry","none"]], ["method","Technika",["","Olej na płycie","Olej na płótnie","Ołówek na papierze"]], ["author","Autor",authors.map((a) => a.id)] ].map(([key,label,options]) => <label className="admin-field" key={String(key)}>{String(label)}<select value={artworkForm[String(key)] ?? ""} onChange={(event) => setArtworkForm({ ...artworkForm, [String(key)]: event.target.value })}><option value="">—</option>{(options as string[]).map((option) => { const author = authors.find((a) => a.id === option); return <option key={option} value={option}>{author ? author.name : option}</option>})}</select></label>)}
         </div>
@@ -1495,7 +1543,7 @@ export default function AdminPage() {
     {section === "exhibitions" && !editingExhibition && <p className="admin-help">Aby dodać tłumaczenia, zapisz wystawę i wybierz „Edytuj”.</p>}
     {section === "exhibitions" && editingExhibition && <AdminTranslations key={`exhibition-${editingExhibition.id}`} kind="exhibition" id={editingExhibition.id} />}
     {section === "analytics" && <AdminAnalytics />}
-    {section === "catalogs" && <AdminCatalogs tags={tags} artworks={adminCatalogArtworks} artworkTags={artworkTags} catalogConfigs={catalogConfigs} onSaved={verifyAndLoad} onClearMessages={clearMessages} onNotice={setNotice} onError={setError} />}
+    {section === "catalogs" && <AdminCatalogs tags={tags} artworks={adminCatalogArtworks} artworkTags={artworkTags} catalogConfigs={catalogConfigs} catalogWorks={catalogWorks} onSaved={verifyAndLoad} onClearMessages={clearMessages} onNotice={setNotice} onError={setError} />}
     {section === "landing" && <AdminLandingFeatured artworks={artworks} />}
     {section === "publish" && <AdminPublishQueue artworks={artworks} />}
     {section === "currencies" && <AdminCurrencySettings onChange={() => { void verifyAndLoad(); }} />}

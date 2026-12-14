@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { AdminHoverImage } from "@/components/admin-hover-image";
 import { revalidateArtworkCatalog } from "@/app/admin/actions";
 import { parseArtworkDimensions } from "@/lib/catalog";
+import { formatArtworkCount } from "@/lib/dimension-catalogs";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 type AdminCatalogTag = { id: string; name: string };
@@ -19,18 +20,30 @@ type AdminCatalogArtwork = {
 };
 
 type ArtworkTagLink = { artwork_id: string; tag_id: string; is_visible?: boolean };
-type CatalogConfig = { tag_id: string; label: string | null; sort_order: number };
+type CatalogConfig = { id: string; tag_id: string | null; label: string | null; label_translations: Record<string, string> | null; sort_order: number };
+type CatalogWorkLink = { catalog_id: string; artwork_id: string; is_visible: boolean };
 
 type CatalogDraft = {
-  tagId: string;
+  catalogId: string;
+  tagId: string | null;
   label: string;
+  translations: Record<string, string>;
 };
+
+const catalogTranslationLanguages = [
+  { code: "en", label: "Angielski" },
+  { code: "de", label: "Niemiecki" },
+  { code: "fr", label: "Francuski" },
+] as const;
+
+const searchResultLimit = 20;
 
 type AdminCatalogsProps = {
   tags: AdminCatalogTag[];
   artworks: AdminCatalogArtwork[];
   artworkTags: ArtworkTagLink[];
   catalogConfigs: CatalogConfig[];
+  catalogWorks: CatalogWorkLink[];
   onSaved: () => Promise<void> | void;
   onClearMessages: () => void;
   onNotice: (message: string) => void;
@@ -43,10 +56,6 @@ function displayName(value: string) {
   return trimmed.charAt(0).toLocaleUpperCase("pl") + trimmed.slice(1);
 }
 
-function visibilityKey(artworkId: string, tagId: string) {
-  return `${artworkId}:${tagId}`;
-}
-
 function visibleWorksLabel(count: number) {
   if (count === 1) return "1 widoczne dzieło";
   const lastDigit = count % 10;
@@ -55,6 +64,16 @@ function visibleWorksLabel(count: number) {
     return `${count} widoczne dzieła`;
   }
   return `${count} widocznych dzieł`;
+}
+
+function hiddenWorksLabel(count: number) {
+  if (count === 1) return "1 niewidoczne dzieło";
+  const lastDigit = count % 10;
+  const lastTwoDigits = count % 100;
+  if (lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14)) {
+    return `${count} niewidoczne dzieła`;
+  }
+  return `${count} niewidocznych dzieł`;
 }
 
 function availableWorksLabel(count: number) {
@@ -67,11 +86,17 @@ function availableWorksLabel(count: number) {
   return `${count} dostępnych dzieł`;
 }
 
+function newCatalogId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return `catalog-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export function AdminCatalogs({
   tags,
   artworks,
   artworkTags,
   catalogConfigs,
+  catalogWorks,
   onSaved,
   onClearMessages,
   onNotice,
@@ -84,55 +109,85 @@ export function AdminCatalogs({
     [...catalogConfigs]
       .sort((first, second) => first.sort_order - second.sort_order)
       .map((config) => ({
+        catalogId: config.id,
         tagId: config.tag_id,
-        label: config.label ?? displayName(tagById.get(config.tag_id)?.name ?? ""),
+        label: config.label ?? displayName(tagById.get(config.tag_id ?? "")?.name ?? ""),
+        translations: config.label_translations ?? {},
       })),
   );
-  const [visibility, setVisibility] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(artworkTags.map((link) => [visibilityKey(link.artwork_id, link.tag_id), link.is_visible !== false])),
+  const [tagLinks, setTagLinks] = useState<ArtworkTagLink[]>(() =>
+    artworkTags.map((link) => ({ ...link, is_visible: link.is_visible !== false })),
+  );
+  const [workLinks, setWorkLinks] = useState<CatalogWorkLink[]>(() =>
+    catalogWorks.map((link) => ({ ...link, is_visible: link.is_visible !== false })),
   );
   const [expandedTags, setExpandedTags] = useState<Set<string>>(() => new Set());
+  const [catalogSearches, setCatalogSearches] = useState<Record<string, string>>({});
   const [outsideOpen, setOutsideOpen] = useState(false);
   const [creatingCatalog, setCreatingCatalog] = useState(false);
   const [newCatalogName, setNewCatalogName] = useState("");
   const [selectedOutsideIds, setSelectedOutsideIds] = useState<Set<string>>(() => new Set());
 
+  const sortedArtworks = useMemo(
+    () => [...artworks].sort((first, second) => (first.title || first.slug).localeCompare(second.title || second.slug, "pl", { sensitivity: "base", numeric: true })),
+    [artworks],
+  );
+
   const tagsByArtwork = useMemo(() => {
     const result = new Map<string, { id: string; name: string }[]>();
-    for (const link of artworkTags) {
+    for (const link of tagLinks) {
       const tag = tagById.get(link.tag_id);
       if (!tag) continue;
       result.set(link.artwork_id, [...(result.get(link.artwork_id) ?? []), { id: tag.id, name: tag.name }]);
     }
     for (const list of result.values()) list.sort((first, second) => first.name.localeCompare(second.name, "pl", { sensitivity: "base", numeric: true }));
     return result;
-  }, [artworkTags, tagById]);
-  const existingTagNames = useMemo(() => new Set(tags.map((tag) => tag.name.toLocaleLowerCase("pl"))), [tags]);
+  }, [tagLinks, tagById]);
 
-  const artworksByTag = useMemo(() => {
+  const tagArtworkCounts = useMemo(() => {
+    const artworkIds = new Set(artworks.map((artwork) => artwork.id));
+    const counts = new Map<string, number>();
+    for (const link of tagLinks) {
+      if (!artworkIds.has(link.artwork_id)) continue;
+      counts.set(link.tag_id, (counts.get(link.tag_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [tagLinks, artworks]);
+
+  const availableTagsToAdd = useMemo(
+    () => tags
+      .filter((tag) => !draft.some((catalog) => catalog.tagId === tag.id))
+      .sort((first, second) => first.name.localeCompare(second.name, "pl", { sensitivity: "base", numeric: true })),
+    [tags, draft],
+  );
+
+  const artworksByCatalog = useMemo(() => {
     const result = new Map<string, AdminCatalogArtwork[]>();
     for (const catalog of draft) {
-      const artworkIds = new Set(artworkTags.filter((link) => link.tag_id === catalog.tagId).map((link) => link.artwork_id));
+      const artworkIds = catalog.tagId
+        ? new Set(tagLinks.filter((link) => link.tag_id === catalog.tagId).map((link) => link.artwork_id))
+        : new Set(workLinks.filter((link) => link.catalog_id === catalog.catalogId).map((link) => link.artwork_id));
       result.set(
-        catalog.tagId,
-        artworks
-          .filter((artwork) => artworkIds.has(artwork.id))
-          .sort((first, second) => (first.title || first.slug).localeCompare(second.title || second.slug, "pl", { sensitivity: "base", numeric: true })),
+        catalog.catalogId,
+        sortedArtworks.filter((artwork) => artworkIds.has(artwork.id)),
       );
     }
     return result;
-  }, [draft, artworkTags, artworks]);
+  }, [draft, tagLinks, workLinks, sortedArtworks]);
 
   const outsideCatalogArtworks = useMemo(() => {
-    const selected = new Set(draft.map((catalog) => catalog.tagId));
-    return artworks
-      .filter((artwork) => {
-        if (artwork.publicationStatus !== "published" || artwork.availability !== "available") return false;
-        const artworkTagIds = artworkTags.filter((link) => link.artwork_id === artwork.id).map((link) => link.tag_id);
-        return !artworkTagIds.some((tagId) => selected.has(tagId));
-      })
-      .sort((first, second) => (first.title || first.slug).localeCompare(second.title || second.slug, "pl", { sensitivity: "base", numeric: true }));
-  }, [artworks, artworkTags, draft]);
+    const selectedTagIds = new Set(draft.map((catalog) => catalog.tagId).filter((tagId): tagId is string => Boolean(tagId)));
+    const selectedCatalogIds = new Set(draft.map((catalog) => catalog.catalogId));
+    const directArtworkIds = new Set(
+      workLinks.filter((link) => selectedCatalogIds.has(link.catalog_id)).map((link) => link.artwork_id),
+    );
+    return sortedArtworks.filter((artwork) => {
+      if (artwork.publicationStatus !== "published" || artwork.availability !== "available") return false;
+      const artworkTagIds = tagLinks.filter((link) => link.artwork_id === artwork.id).map((link) => link.tag_id);
+      if (artworkTagIds.some((tagId) => selectedTagIds.has(tagId))) return false;
+      return !directArtworkIds.has(artwork.id);
+    });
+  }, [sortedArtworks, tagLinks, workLinks, draft]);
 
   function moveTag(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -144,29 +199,73 @@ export function AdminCatalogs({
     });
   }
 
-  function removeTag(tagId: string) {
-    setDraft((current) => current.filter((catalog) => catalog.tagId !== tagId));
+  function removeTag(catalogId: string) {
+    setDraft((current) => current.filter((catalog) => catalog.catalogId !== catalogId));
   }
 
-  function toggleExpanded(tagId: string) {
+  function toggleExpanded(catalogId: string) {
     setExpandedTags((current) => {
       const next = new Set(current);
-      if (next.has(tagId)) next.delete(tagId);
-      else next.add(tagId);
+      if (next.has(catalogId)) next.delete(catalogId);
+      else next.add(catalogId);
       return next;
     });
   }
 
-  function setLabel(tagId: string, label: string) {
-    setDraft((current) => current.map((catalog) => catalog.tagId === tagId ? { ...catalog, label } : catalog));
+  function setLabel(catalogId: string, label: string) {
+    setDraft((current) => current.map((catalog) => catalog.catalogId === catalogId ? { ...catalog, label } : catalog));
   }
 
-  function toggleVisibility(artworkId: string, tagId: string) {
-    const key = visibilityKey(artworkId, tagId);
-    setVisibility((current) => ({ ...current, [key]: current[key] === false }));
+  function setTranslation(catalogId: string, languageCode: string, value: string) {
+    setDraft((current) => current.map((catalog) => catalog.catalogId === catalogId
+      ? { ...catalog, translations: { ...catalog.translations, [languageCode]: value } }
+      : catalog));
   }
 
-  async function persistCatalogs(nextDraft: CatalogDraft[]) {
+  function addCatalogFromTag(tagId: string) {
+    const tag = tagById.get(tagId);
+    if (!tag || draft.some((catalog) => catalog.tagId === tagId)) return;
+    const existingConfig = catalogConfigs.find((config) => config.tag_id === tagId && !draft.some((catalog) => catalog.catalogId === config.id));
+    setDraft((current) => [
+      ...current,
+      {
+        catalogId: existingConfig?.id ?? newCatalogId(),
+        tagId,
+        label: existingConfig?.label ?? displayName(tag.name),
+        translations: existingConfig?.label_translations ?? {},
+      },
+    ]);
+  }
+
+  function isVisibleInCatalog(catalog: CatalogDraft, artworkId: string) {
+    if (catalog.tagId) {
+      return tagLinks.find((link) => link.tag_id === catalog.tagId && link.artwork_id === artworkId)?.is_visible !== false;
+    }
+    return workLinks.find((link) => link.catalog_id === catalog.catalogId && link.artwork_id === artworkId)?.is_visible !== false;
+  }
+
+  function toggleVisibility(catalog: CatalogDraft, artworkId: string) {
+    if (catalog.tagId) {
+      setTagLinks((current) => current.map((link) => (
+        link.tag_id === catalog.tagId && link.artwork_id === artworkId
+          ? { ...link, is_visible: link.is_visible === false }
+          : link
+      )));
+      return;
+    }
+    setWorkLinks((current) => current.map((link) => (
+      link.catalog_id === catalog.catalogId && link.artwork_id === artworkId
+        ? { ...link, is_visible: !link.is_visible }
+        : link
+    )));
+  }
+
+  async function persistCatalogs(
+    nextDraft: CatalogDraft[],
+    nextTagLinks: ArtworkTagLink[] = tagLinks,
+    nextWorkLinks: CatalogWorkLink[] = workLinks,
+    successMessage = "Katalogi zapisano.",
+  ) {
     onClearMessages();
     if (!supabase) {
       onError("Brak konfiguracji Supabase.");
@@ -175,44 +274,64 @@ export function AdminCatalogs({
 
     setBusy(true);
     try {
-      const currentTagIds = nextDraft.map((catalog) => catalog.tagId);
-      const removedTagIds = catalogConfigs
-        .map((config) => config.tag_id)
-        .filter((tagId) => !currentTagIds.includes(tagId));
+      const currentCatalogIds = new Set(nextDraft.map((catalog) => catalog.catalogId));
+      const removedCatalogIds = catalogConfigs
+        .map((config) => config.id)
+        .filter((id) => !currentCatalogIds.has(id));
 
       if (nextDraft.length) {
-        const { error } = await supabase.from("catalog_tags").upsert(
-          nextDraft.map((catalog, index) => ({
-            tag_id: catalog.tagId,
-            label: catalog.label.trim() || null,
-            sort_order: index,
-          })),
-          { onConflict: "tag_id" },
-        );
+        const rows = nextDraft.map((catalog, index) => ({
+          id: catalog.catalogId,
+          tag_id: catalog.tagId,
+          label: catalog.label.trim() || null,
+          label_translations: catalog.translations,
+          sort_order: index,
+        }));
+        let { error } = await supabase.from("catalogs").upsert(rows, { onConflict: "id" });
+        if (error) {
+          // Save the base catalogue data even when the translation migration has
+          // not been applied yet.
+          ({ error } = await supabase.from("catalogs").upsert(
+            rows.map(({ id, tag_id, label, sort_order }) => ({ id, tag_id, label, sort_order })),
+            { onConflict: "id" },
+          ));
+        }
         if (error) throw error;
       }
 
-      if (removedTagIds.length) {
-        const { error } = await supabase.from("catalog_tags").delete().in("tag_id", removedTagIds);
+      if (removedCatalogIds.length) {
+        const { error } = await supabase.from("catalogs").delete().in("id", removedCatalogIds);
         if (error) throw error;
       }
 
-      const selected = new Set(currentTagIds);
-      const visibilityRows = artworkTags
-        .filter((link) => selected.has(link.tag_id))
+      const selectedTagIds = new Set(nextDraft.map((catalog) => catalog.tagId).filter((tagId): tagId is string => Boolean(tagId)));
+      const visibilityRows = nextTagLinks
+        .filter((link) => selectedTagIds.has(link.tag_id))
         .map((link) => ({
           artwork_id: link.artwork_id,
           tag_id: link.tag_id,
-          is_visible: visibility[visibilityKey(link.artwork_id, link.tag_id)] !== false,
+          is_visible: link.is_visible !== false,
         }));
-
       if (visibilityRows.length) {
         const { error } = await supabase.from("artwork_tags").upsert(visibilityRows, { onConflict: "artwork_id,tag_id" });
         if (error) throw error;
       }
 
-      await revalidateArtworkCatalog();
-      onNotice("Katalogi zapisano.");
+      const workRows = nextWorkLinks
+        .filter((link) => currentCatalogIds.has(link.catalog_id))
+        .map((link) => ({
+          catalog_id: link.catalog_id,
+          artwork_id: link.artwork_id,
+          is_visible: link.is_visible !== false,
+        }));
+      if (workRows.length) {
+        const { error } = await supabase.from("catalog_artworks").upsert(workRows, { onConflict: "catalog_id,artwork_id" });
+        if (error) throw error;
+      }
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      await revalidateArtworkCatalog(sessionData.session?.access_token);
+      onNotice(successMessage);
       await onSaved();
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : "Nie udało się zapisać katalogów.");
@@ -222,18 +341,7 @@ export function AdminCatalogs({
   }
 
   function saveCatalogs() {
-    void persistCatalogs(draft);
-  }
-
-  function uniqueTagName(base: string) {
-    const trimmed = base.trim() || "Katalog";
-    let candidate = trimmed;
-    let suffix = 2;
-    while (existingTagNames.has(candidate.toLocaleLowerCase("pl"))) {
-      candidate = `${trimmed} (${suffix})`;
-      suffix += 1;
-    }
-    return candidate;
+    void persistCatalogs(draft, tagLinks, workLinks);
   }
 
   function beginCreateCatalog() {
@@ -261,7 +369,7 @@ export function AdminCatalogs({
   async function createCatalogFromSelectedWorks() {
     const name = newCatalogName.trim();
     const selectedIds = outsideCatalogArtworks.filter((artwork) => selectedOutsideIds.has(artwork.id)).map((artwork) => artwork.id);
-    if (!name || !selectedIds.length) return;
+    if (!name || !selectedIds.length || busy) return;
     if (!supabase) {
       onError("Brak konfiguracji Supabase.");
       return;
@@ -273,36 +381,36 @@ export function AdminCatalogs({
       onError("Katalog o tej nazwie już istnieje.");
       return;
     }
-    setBusy(true);
-    try {
-      const tagName = uniqueTagName(name);
-      const { data: createdTag, error: tagError } = await supabase
-        .from("tags")
-        .insert({ name: tagName })
-        .select("id")
-        .single();
-      if (tagError) throw tagError;
 
-      const tagId = String(createdTag.id);
-      const { error: linkError } = await supabase.from("artwork_tags").insert(
-        selectedIds.map((artwork_id) => ({ artwork_id, tag_id: tagId, is_visible: true })),
-      );
-      if (linkError) {
-        await supabase.from("tags").delete().eq("id", tagId);
-        throw linkError;
-      }
+    const catalogId = newCatalogId();
+    const nextDraft = [...draft, { catalogId, tagId: null, label: name, translations: {} }];
+    const nextWorkLinks = [
+      ...workLinks,
+      ...selectedIds.map((artwork_id) => ({ catalog_id: catalogId, artwork_id, is_visible: true })),
+    ];
+    setDraft(nextDraft);
+    setWorkLinks(nextWorkLinks);
+    setCreatingCatalog(false);
+    setNewCatalogName("");
+    setSelectedOutsideIds(new Set());
+    await persistCatalogs(nextDraft, tagLinks, nextWorkLinks, "Katalog utworzono bez nowego tagu.");
+  }
 
-      const nextDraft = [...draft, { tagId, label: name }];
-      setDraft(nextDraft);
-      setCreatingCatalog(false);
-      setNewCatalogName("");
-      setSelectedOutsideIds(new Set());
-      await persistCatalogs(nextDraft);
-    } catch (cause) {
-      onError(cause instanceof Error ? cause.message : "Nie udało się utworzyć katalogu.");
-    } finally {
-      setBusy(false);
+  async function addArtworkToCatalog(catalog: CatalogDraft, artwork: AdminCatalogArtwork) {
+    if (busy) return;
+    let nextTagLinks = tagLinks;
+    let nextWorkLinks = workLinks;
+    if (catalog.tagId) {
+      if (tagLinks.some((link) => link.tag_id === catalog.tagId && link.artwork_id === artwork.id)) return;
+      nextTagLinks = [...tagLinks, { artwork_id: artwork.id, tag_id: catalog.tagId, is_visible: true }];
+      setTagLinks(nextTagLinks);
+    } else {
+      if (workLinks.some((link) => link.catalog_id === catalog.catalogId && link.artwork_id === artwork.id)) return;
+      nextWorkLinks = [...workLinks, { catalog_id: catalog.catalogId, artwork_id: artwork.id, is_visible: true }];
+      setWorkLinks(nextWorkLinks);
     }
+    setCatalogSearches((current) => ({ ...current, [catalog.catalogId]: "" }));
+    await persistCatalogs(draft, nextTagLinks, nextWorkLinks, "Dodano dzieło do katalogu.");
   }
 
   return (
@@ -314,8 +422,31 @@ export function AdminCatalogs({
         </button>
       </div>
       <p className="admin-help">
-        Katalogi publiczne tworzysz z dostępnych dzieł spoza katalogów. Wybierz dzieła, podaj nazwę katalogu i zapisz. Domyślnie wszystkie dzieła w katalogu są widoczne — możesz ukryć pojedyncze prace. Dzieła bez wymiaru są pomijane i oznaczone jako wyszarzone.
+        Możesz dodać katalog z istniejącego tagu albo utworzyć katalog ręczny z dzieł spoza katalogów — bez tworzenia nowego tagu. W każdym katalogu wyszukasz dzieło po nazwie i dodasz je bezpośrednio do katalogu. Dzieła bez wymiaru są pomijane i oznaczone jako wyszarzone.
       </p>
+
+      <section className="admin-catalog-block">
+        <header className="admin-catalog-block-header">
+          <div className="admin-catalog-heading">
+            <span className="eyebrow">Nowy katalog</span>
+            <span className="admin-catalog-name">Dodaj katalog z tagu</span>
+          </div>
+        </header>
+        <label className="admin-field">Wybierz tag
+          <select
+            value=""
+            disabled={busy || !availableTagsToAdd.length}
+            onChange={(event) => {
+              const tagId = event.target.value;
+              if (tagId) addCatalogFromTag(tagId);
+            }}
+          >
+            <option value="">{availableTagsToAdd.length ? "— wybierz tag —" : "Wszystkie tagi mają już katalog"}</option>
+            {availableTagsToAdd.map((tag) => <option key={tag.id} value={tag.id}>{tag.name} — {formatArtworkCount(tagArtworkCounts.get(tag.id) ?? 0)}</option>)}
+          </select>
+        </label>
+        <p className="admin-help">Katalog będzie automatycznie korzystał z dzieł oznaczonych wybranym tagiem. Zapisz katalogi, aby go opublikować.</p>
+      </section>
 
       <section className="admin-catalog-block">
         <header className="admin-catalog-block-header">
@@ -353,16 +484,16 @@ export function AdminCatalogs({
               {creatingCatalog ? (
                 <div className="admin-catalog-create">
                   <label className="admin-field">Nazwa katalogu
-                    <input required value={newCatalogName} disabled={busy} onChange={(event) => setNewCatalogName(event.target.value)} placeholder="np. Pejzaż" />
+                    <input required value={newCatalogName} disabled={busy} onChange={(event) => setNewCatalogName(event.target.value)} placeholder="np. Kolekcja" />
                   </label>
-                  <p className="admin-help">Zaznacz dzieła, które mają wejść do katalogu. Wszystkie są zaznaczone domyślnie.</p>
+                  <p className="admin-help">Zaznacz dzieła, które mają wejść do katalogu. Wszystkie są zaznaczone domyślnie. Katalog powstanie bez tworzenia nowego tagu.</p>
                   <div className="admin-form-actions">
                     <button className="button" type="button" disabled={busy || !newCatalogName.trim() || selectedOutsideIds.size === 0} onClick={() => void createCatalogFromSelectedWorks()}>Utwórz katalog</button>
                     <button className="admin-button" type="button" disabled={busy} onClick={cancelCreateCatalog}>Anuluj</button>
                   </div>
                 </div>
               ) : (
-                <p className="admin-help">Dostępne, opublikowane dzieła, których żaden z wybranych tagów nie obejmuje.</p>
+                <p className="admin-help">Opublikowane, dostępne dzieła, których nie obejmuje żaden z wybranych katalogów.</p>
               )}
               {outsideCatalogArtworks.length ? outsideCatalogArtworks.map((artwork) => {
                 const title = artwork.title || artwork.slug;
@@ -406,10 +537,10 @@ export function AdminCatalogs({
       </section>
 
       {draft.length ? draft.map((catalog, index) => {
-        const tag = tagById.get(catalog.tagId);
-        const taggedArtworks = artworksByTag.get(catalog.tagId) ?? [];
-        const visibleCount = taggedArtworks.filter((artwork) => {
-          const visible = visibility[visibilityKey(artwork.id, catalog.tagId)] !== false;
+        const tag = catalog.tagId ? tagById.get(catalog.tagId) : undefined;
+        const catalogArtworks = artworksByCatalog.get(catalog.catalogId) ?? [];
+        const visibleCount = catalogArtworks.filter((artwork) => {
+          const visible = isVisibleInCatalog(catalog, artwork.id);
           const dimensions = parseArtworkDimensions(artwork.size);
           const hasDimensions = dimensions.width > 0 && dimensions.height > 0;
           return visible
@@ -418,80 +549,146 @@ export function AdminCatalogs({
             && Boolean(artwork.title)
             && Boolean(artwork.thumbnail);
         }).length;
-        const isOpen = expandedTags.has(catalog.tagId);
+        const hiddenCount = catalogArtworks.length - visibleCount;
+        const isOpen = expandedTags.has(catalog.catalogId);
+        const taggedIds = new Set(catalogArtworks.map((artwork) => artwork.id));
+        const searchQuery = (catalogSearches[catalog.catalogId] ?? "").trim().toLocaleLowerCase("pl");
+        const matchingArtworks = searchQuery
+          ? sortedArtworks.filter((artwork) => {
+              if (taggedIds.has(artwork.id)) return false;
+              const haystack = `${artwork.title ?? ""} ${artwork.slug}`.toLocaleLowerCase("pl");
+              return haystack.includes(searchQuery);
+            })
+          : [];
+        const searchResults = matchingArtworks.slice(0, searchResultLimit);
         return (
-          <section className="admin-catalog-block" key={catalog.tagId}>
+          <section className="admin-catalog-block" key={catalog.catalogId}>
             <header className="admin-catalog-block-header">
               <div className="admin-catalog-heading-wrap">
                 <button
                   type="button"
                   className="admin-catalog-chevron-button"
                   aria-expanded={isOpen}
-                  aria-controls={`catalog-panel-${catalog.tagId}`}
-                  onClick={() => toggleExpanded(catalog.tagId)}
+                  aria-controls={`catalog-panel-${catalog.catalogId}`}
+                  onClick={() => toggleExpanded(catalog.catalogId)}
                   aria-label={isOpen ? `Zwiń katalog ${index + 1}` : `Rozwiń katalog ${index + 1}`}
                 >
                   <span className="admin-catalog-chevron" aria-hidden="true">{isOpen ? "▾" : "▸"}</span>
                 </button>
                 <div className="admin-catalog-heading">
-                  <span className="eyebrow">Katalog {index + 1}</span>
+                  <span className="eyebrow">Katalog {index + 1}{catalog.tagId ? ` · tag: ${tag?.name ?? ""}` : " · ręczny"}</span>
                   <input
                     className="admin-catalog-name-input"
                     value={catalog.label}
-                    onChange={(event) => setLabel(catalog.tagId, event.target.value)}
-                    placeholder={displayName(tag?.name ?? "")}
+                    onChange={(event) => setLabel(catalog.catalogId, event.target.value)}
+                    placeholder={displayName(tag?.name ?? catalog.label)}
                     aria-label={`Nazwa katalogu ${index + 1}`}
                   />
-                  <span className="admin-catalog-count">{visibleWorksLabel(visibleCount)}</span>
+                  <span className="admin-catalog-count">{visibleWorksLabel(visibleCount)} · {hiddenWorksLabel(hiddenCount)}</span>
+                  <div className="admin-catalog-translations">
+                    {catalogTranslationLanguages.map((language) => (
+                      <label key={language.code}>
+                        <span>Nazwa ({language.label})</span>
+                        <input
+                          value={catalog.translations[language.code] ?? ""}
+                          onChange={(event) => setTranslation(catalog.catalogId, language.code, event.target.value)}
+                          placeholder={catalog.label || displayName(tag?.name ?? "")}
+                          aria-label={`Nazwa katalogu ${index + 1} — ${language.label}`}
+                        />
+                      </label>
+                    ))}
+                  </div>
                 </div>
               </div>
               <div className="admin-catalog-actions">
                 <button className="admin-button" type="button" disabled={busy || index === 0} onClick={() => moveTag(index, -1)} aria-label={`Przenieś katalog ${index + 1} wyżej`}>↑</button>
                 <button className="admin-button" type="button" disabled={busy || index === draft.length - 1} onClick={() => moveTag(index, 1)} aria-label={`Przenieś katalog ${index + 1} niżej`}>↓</button>
-                <button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => removeTag(catalog.tagId)}>Usuń katalog</button>
+                <button className="admin-button admin-danger" type="button" disabled={busy} onClick={() => removeTag(catalog.catalogId)}>Usuń katalog</button>
               </div>
             </header>
-            <div id={`catalog-panel-${catalog.tagId}`} className="admin-catalog-panel">
-              {isOpen ? <div className="admin-catalog-works">
-              {taggedArtworks.length ? taggedArtworks.map((artwork) => {
-                const key = visibilityKey(artwork.id, catalog.tagId);
-                const visible = visibility[key] !== false;
-                const dimensions = parseArtworkDimensions(artwork.size);
-                const missingSize = dimensions.width <= 0 || dimensions.height <= 0;
-                const published = artwork.publicationStatus === "published";
-                const title = artwork.title || artwork.slug;
-                return (
-                  <article className={`admin-catalog-work${missingSize ? " is-disabled" : ""}`} key={artwork.id}>
-                    {artwork.thumbnail ? (
-                      <AdminHoverImage
-                        src={artwork.thumbnail.src}
-                        alt={`Podgląd: ${title}`}
-                        width={artwork.thumbnail.width}
-                        height={artwork.thumbnail.height}
-                        sizes="56px"
-                        className="admin-catalog-work-thumb"
-                      />
-                    ) : (
-                      <span className="admin-catalog-work-thumb admin-catalog-work-noimage">Brak zdjęcia</span>
-                    )}
-                    <div className="admin-catalog-work-copy">
-                      <strong title={title}>{title}</strong>
-                      <small>{artwork.size || "Brak wymiaru"}{!published ? " · nieopublikowane" : ""}</small>
-                    </div>
-                    {missingSize ? <span className="admin-catalog-badge">Brak wymiaru — pominięte</span> : null}
-                    <label className="admin-check admin-catalog-visibility">
-                      <input
-                        type="checkbox"
-                        checked={visible}
-                        disabled={busy || missingSize}
-                        onChange={() => toggleVisibility(artwork.id, catalog.tagId)}
-                      />
-                      Widoczne
-                    </label>
-                  </article>
-                );
-              }) : <p className="admin-help">Brak dzieł z tym tagiem.</p>}
-                </div> : null}
+            <div id={`catalog-panel-${catalog.catalogId}`} className="admin-catalog-panel">
+              {isOpen ? <>
+                <div className="admin-catalog-search">
+                  <label className="admin-field">Dodaj dzieło do katalogu
+                    <input
+                      type="search"
+                      value={catalogSearches[catalog.catalogId] ?? ""}
+                      disabled={busy}
+                      onChange={(event) => setCatalogSearches((current) => ({ ...current, [catalog.catalogId]: event.target.value }))}
+                      placeholder="Szukaj po nazwie dzieła"
+                    />
+                  </label>
+                  {searchQuery ? <div className="admin-catalog-works">
+                    {searchResults.length ? searchResults.map((artwork) => {
+                      const title = artwork.title || artwork.slug;
+                      const artworkTagsForWork = tagsByArtwork.get(artwork.id) ?? [];
+                      return (
+                        <article className="admin-catalog-work" key={artwork.id}>
+                          {artwork.thumbnail ? (
+                            <AdminHoverImage
+                              src={artwork.thumbnail.src}
+                              alt={`Podgląd: ${title}`}
+                              width={artwork.thumbnail.width}
+                              height={artwork.thumbnail.height}
+                              sizes="56px"
+                              className="admin-catalog-work-thumb"
+                            />
+                          ) : (
+                            <span className="admin-catalog-work-thumb admin-catalog-work-noimage">Brak zdjęcia</span>
+                          )}
+                          <div className="admin-catalog-work-copy">
+                            <strong title={title}>{title}</strong>
+                            <small>{artwork.size || "Brak wymiaru"}{artwork.publicationStatus !== "published" ? " · nieopublikowane" : ""}</small>
+                            <small className="admin-catalog-work-tags">Tagi: {artworkTagsForWork.length ? artworkTagsForWork.map((item) => item.name).join(", ") : "Brak tagu"}</small>
+                          </div>
+                          <button className="admin-button" type="button" disabled={busy} onClick={() => void addArtworkToCatalog(catalog, artwork)}>Dodaj</button>
+                        </article>
+                      );
+                    }) : <p className="admin-help">Brak dzieł pasujących do wyszukiwania poza tym katalogiem.</p>}
+                    {matchingArtworks.length > searchResults.length ? <p className="admin-help">Pokazano pierwsze {searchResults.length} z {matchingArtworks.length} wyników — doprecyzuj wyszukiwanie.</p> : null}
+                  </div> : null}
+                </div>
+                <div className="admin-catalog-works">
+                  {catalogArtworks.length ? catalogArtworks.map((artwork) => {
+                    const visible = isVisibleInCatalog(catalog, artwork.id);
+                    const dimensions = parseArtworkDimensions(artwork.size);
+                    const missingSize = dimensions.width <= 0 || dimensions.height <= 0;
+                    const published = artwork.publicationStatus === "published";
+                    const title = artwork.title || artwork.slug;
+                    return (
+                      <article className={`admin-catalog-work${missingSize ? " is-disabled" : ""}`} key={artwork.id}>
+                        {artwork.thumbnail ? (
+                          <AdminHoverImage
+                            src={artwork.thumbnail.src}
+                            alt={`Podgląd: ${title}`}
+                            width={artwork.thumbnail.width}
+                            height={artwork.thumbnail.height}
+                            sizes="56px"
+                            className="admin-catalog-work-thumb"
+                          />
+                        ) : (
+                          <span className="admin-catalog-work-thumb admin-catalog-work-noimage">Brak zdjęcia</span>
+                        )}
+                        <div className="admin-catalog-work-copy">
+                          <strong title={title}>{title}</strong>
+                          <small>{artwork.size || "Brak wymiaru"}</small>
+                        </div>
+                        {!published ? <span className="admin-catalog-badge">Nieopublikowane — pominięte</span> : null}
+                        {missingSize ? <span className="admin-catalog-badge">Brak wymiaru — pominięte</span> : null}
+                        <label className="admin-check admin-catalog-visibility">
+                          <input
+                            type="checkbox"
+                            checked={visible}
+                            disabled={busy || missingSize}
+                            onChange={() => toggleVisibility(catalog, artwork.id)}
+                          />
+                          Widoczne
+                        </label>
+                      </article>
+                    );
+                  }) : <p className="admin-help">Brak dzieł w tym katalogu.</p>}
+                </div>
+              </> : null}
             </div>
           </section>
         );
