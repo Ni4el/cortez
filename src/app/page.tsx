@@ -10,10 +10,16 @@ import { sortArtworksBySizeDescending } from "@/lib/catalog";
 import { sectionVisibility } from "@/lib/site-sections";
 import { PageNavigator } from "@/components/page-navigator";
 import { LandingLink } from "@/components/landing-link";
-import { getRequestPreferences } from "@/lib/i18n.server";
+import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import { orderConfig } from "@/lib/order-config";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = () => getLocalizedMetadata("home", {
+  path: "/",
+  image: "/media/hero.webp",
+  absoluteTitle: true,
+});
 
 export default async function HomePage() {
   const artworks = await getPublicArtworks();

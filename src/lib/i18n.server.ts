@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { getLanguage, getMessages, languages, type Currency } from "@/lib/i18n";
 import { getSelectedCurrency, sortCurrencies } from "@/lib/locale-values";
+import { buildSeoMetadata, type SeoMetadataOptions, type SeoPageKey } from "@/lib/seo";
 
 const getCurrencySettings = unstable_cache(
   async () => {
@@ -40,7 +41,7 @@ export const getRequestPreferences = cache(async () => {
   return { language, currency, currencies, defaults, messages: getMessages(language.code) };
 });
 
-export async function getLocalizedMetadata(key: string) {
-  const { messages } = await getRequestPreferences();
-  return { title: messages[key], robots: { index: false, follow: false } };
+export async function getLocalizedMetadata(page: SeoPageKey, options?: SeoMetadataOptions) {
+  const { language } = await getRequestPreferences();
+  return buildSeoMetadata(language.code, page, options);
 }

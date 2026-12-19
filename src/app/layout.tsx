@@ -7,17 +7,54 @@ import { ArtworkScrollRestorer } from "@/components/artwork-scroll-restorer";
 import { LocaleProvider } from "@/components/locale-provider";
 import { AnalyticsProvider } from "@/components/analytics-provider";
 import { ConsentProvider } from "@/components/consent-provider";
+import { JsonLd } from "@/components/json-ld";
 import { getRequestPreferences } from "@/lib/i18n.server";
+import { getSeoLanguage } from "@/lib/seo";
+import { absoluteUrl, siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { messages } = await getRequestPreferences();
+  const { language } = await getRequestPreferences();
+  const seo = getSeoLanguage(language.code);
+  const heroImage = absoluteUrl("/media/hero.webp");
   return {
-    title: { default: "Portfolio Cortez", template: "%s | Portfolio Cortez" },
-    description: messages.metaDescription,
-    robots: { index: false, follow: false },
+    metadataBase: new URL(siteUrl),
+    title: { default: seo.defaultTitle, template: `%s | ${seo.titleSuffix}` },
+    description: seo.defaultDescription,
+    keywords: seo.keywords,
+    applicationName: seo.siteName,
+    authors: [{ name: "Zbigniew Cortez Zając", url: siteUrl }],
+    creator: "Zbigniew Cortez Zając",
+    publisher: "Zbigniew Cortez Zając",
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
+    alternates: { canonical: absoluteUrl("/") },
+    openGraph: {
+      type: "website",
+      title: seo.defaultTitle,
+      description: seo.defaultDescription,
+      url: absoluteUrl("/"),
+      siteName: seo.siteName,
+      locale: seo.locale,
+      images: [{ url: heroImage, alt: seo.siteName }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: seo.defaultTitle,
+      description: seo.defaultDescription,
+      images: [heroImage],
+    },
     icons: {
       icon: [
         { url: "/media/favicons/favicon.ico", type: "image/x-icon", sizes: "48x48" },
@@ -33,12 +70,42 @@ const themeInitScript = `(function(){try{var t=localStorage.getItem("cortez-them
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const preferences = await getRequestPreferences();
+  const seo = getSeoLanguage(preferences.language.code);
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: absoluteUrl("/"),
+        name: seo.siteName,
+        inLanguage: seo.inLanguage,
+        publisher: { "@id": `${siteUrl}/#artist` },
+      },
+      {
+        "@type": "Person",
+        "@id": `${siteUrl}/#artist`,
+        name: "Zbigniew Zając",
+        alternateName: ["Zbigniew Cortez Zając", "Cortez"],
+        jobTitle: seo.personJobTitle,
+        description: seo.defaultDescription,
+        url: absoluteUrl("/"),
+        image: absoluteUrl("/media/zbigniew_cortez_zajac.webp"),
+        sameAs: [
+          "https://www.facebook.com/cortezmalarzpl/",
+          "https://www.instagram.com/cortez.malarz/",
+        ],
+      },
+    ],
+  };
+
   return (
     <html lang={preferences.language.code} data-theme="dark" suppressHydrationWarning>
       <head>
         <Script id="theme-init" strategy="beforeInteractive">{themeInitScript}</Script>
       </head>
       <body>
+        <JsonLd data={structuredData} />
         <LocaleProvider {...preferences}>
         <ConsentProvider>
         <AnalyticsProvider>

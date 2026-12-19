@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { getRequestPreferences } from "@/lib/i18n.server";
+import { getSeoLanguage } from "@/lib/seo";
 import type { Artwork, Exhibition, MediaAsset, Room, RoomHotspot } from "@/lib/catalog";
 import { parseHotspotPoints } from "@/lib/room-hotspots";
 
@@ -8,8 +9,9 @@ function throwIfError(error: { message: string } | null, action: string): void {
   if (error) throw new Error(`Supabase: ${action}: ${error.message}`);
 }
 
-async function loadPublicArtworks(languageCode: string, currencyCode: string): Promise<Artwork[]> {
+export async function loadPublicArtworks(languageCode: string, currencyCode: string): Promise<Artwork[]> {
   const supabase = createPublicSupabaseClient();
+  const seo = getSeoLanguage(languageCode);
   const { data: records, error } = await supabase
     .from("artworks")
     .select("*")
@@ -48,9 +50,13 @@ async function loadPublicArtworks(languageCode: string, currencyCode: string): P
     const toImage = (asset: NonNullable<typeof assets>[number] | undefined): MediaAsset | undefined => {
       if (!asset) return undefined;
       const { data } = supabase.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path);
+      const imageTitle = title || record.title || (language.code === "pl" ? "Obraz" : "Artwork");
+      const generatedAlt = seo.artworkImageAlt.replace("{title}", imageTitle);
+      const providedAlt = asset.alt_text?.trim();
+      const alt = providedAlt && providedAlt !== title && providedAlt !== record.title ? providedAlt : generatedAlt;
       return {
         src: data.publicUrl,
-        alt: language.code === "pl" ? asset.alt_text || title || "Obraz" : title || asset.alt_text || "Artwork",
+        alt,
         width: asset.width || 1200,
         height: asset.height || 900,
       };
@@ -118,7 +124,7 @@ export type PublicCatalogTag = {
   works: { artworkId: string; isVisible: boolean }[];
 };
 
-async function loadPublicCatalogTags(languageCode: string): Promise<PublicCatalogTag[]> {
+export async function loadPublicCatalogTags(languageCode: string): Promise<PublicCatalogTag[]> {
   const supabase = createPublicSupabaseClient();
   const query = () => supabase
     .from("catalogs")

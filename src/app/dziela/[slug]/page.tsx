@@ -1,19 +1,38 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArtworkActions } from "@/components/artwork-actions";
 import { ArtworkViewTracker } from "@/components/artwork-view-tracker";
 import { ArtworkImageViewer } from "@/components/artwork-image-viewer";
 import { ArtworkBackButton } from "@/components/artwork-back-button";
+import { JsonLd } from "@/components/json-ld";
 import { formatPrice } from "@/lib/catalog";
 import { getPublicArtwork } from "@/lib/catalog.server";
-import { getRequestPreferences } from "@/lib/i18n.server";
+import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
+import { getSeoLanguage } from "@/lib/seo";
+import { absoluteUrl, siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
 type ArtworkPageProps = { params: Promise<{ slug: string }> };
 
+export async function generateMetadata({ params }: ArtworkPageProps): Promise<Metadata> {
+  const artwork = await getPublicArtwork((await params).slug);
+  const { messages: m } = await getRequestPreferences();
+  if (!artwork || !artwork.title) {
+    return { title: m.artwork, robots: { index: false, follow: false } };
+  }
+  return getLocalizedMetadata("artwork", {
+    path: `/dziela/${artwork.slug}`,
+    variables: { title: artwork.title },
+    image: artwork.thumbnail?.src ?? artwork.highResolutionView?.src ?? artwork.wallView?.src,
+    type: "article",
+    keywords: [artwork.title, ...artwork.tags.map((tag) => tag.name)],
+  });
+}
+
 export default async function ArtworkPage({ params }: ArtworkPageProps) {
   const artwork = await getPublicArtwork((await params).slug);
-  const { messages: m, currency, currencies } = await getRequestPreferences();
+  const { messages: m, language, currency, currencies } = await getRequestPreferences();
   if (!artwork || !artwork.title) notFound();
 
   const buyAvailable = artwork.availability === "available" && artwork.saleMode === "direct";
@@ -21,9 +40,40 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
   const currencyFormat = currencies.find((item) => item.code === currency);
   const displayImage = artwork.highResolutionView ?? artwork.thumbnail ?? artwork.wallView;
   const galleryImages = artwork.images.length ? artwork.images : displayImage ? [displayImage] : [];
+  const seo = getSeoLanguage(language.code);
+  const pageUrl = absoluteUrl(`/dziela/${artwork.slug}`);
+  const offer = typeof artwork.price === "number" ? {
+    "@type": "Offer",
+    price: artwork.price,
+    priceCurrency: currency,
+    availability: artwork.availability === "available"
+      ? "https://schema.org/InStock"
+      : artwork.availability === "reserved"
+        ? "https://schema.org/PreOrder"
+        : "https://schema.org/OutOfStock",
+    url: pageUrl,
+    seller: { "@id": `${siteUrl}/#artist` },
+  } : undefined;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "VisualArtwork",
+    "@id": `${pageUrl}#artwork`,
+    name: artwork.title,
+    description: artwork.description || seo.pages.artwork.description.replace("{title}", artwork.title),
+    url: pageUrl,
+    mainEntityOfPage: pageUrl,
+    image: galleryImages.map((image) => image.src),
+    creator: { "@id": `${siteUrl}/#artist` },
+    dateCreated: artwork.year,
+    artform: seo.artForm,
+    artMedium: artwork.method ? (m[artwork.method] ?? artwork.method) : undefined,
+    keywords: artwork.tags.length ? artwork.tags.map((tag) => tag.name).join(", ") : undefined,
+    offers: offer,
+  };
 
   return (
     <article className="artwork-page">
+      <JsonLd data={structuredData} />
       <ArtworkViewTracker slug={artwork.slug} />
       <div className="about-header">
         <ArtworkBackButton />

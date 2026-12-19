@@ -4,7 +4,7 @@ import { LandingBackButton } from "@/components/landing-back-button";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import { sectionVisibility } from "@/lib/site-sections";
 
-export const generateMetadata = () => getLocalizedMetadata("certification");
+export const generateMetadata = () => getLocalizedMetadata("certification", { path: "/certyfikacja" });
 
 export default async function CertificationPage() {
   if (!sectionVisibility.certification) notFound();

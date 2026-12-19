@@ -1,9 +1,10 @@
+import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicRoom } from "@/lib/catalog.server";
-import { getRequestPreferences } from "@/lib/i18n.server";
+import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import { sectionVisibility } from "@/lib/site-sections";
 import { RoomHotspotMap } from "@/components/room-hotspot-map";
 import { GalleryViewTracker } from "@/components/gallery-view-tracker";
@@ -11,6 +12,20 @@ import { GalleryViewTracker } from "@/components/gallery-view-tracker";
 type RoomPageProps = { params: Promise<{ roomId: string }> };
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: RoomPageProps): Promise<Metadata> {
+  const { messages: m } = await getRequestPreferences();
+  const room = await getPublicRoom((await params).roomId);
+  if (!sectionVisibility.gallery || !room) {
+    return { title: m.gallery, robots: { index: false, follow: false } };
+  }
+  const roomName = m[room.slug] ?? room.label ?? m.room;
+  return getLocalizedMetadata("room", {
+    path: `/galeria/${room.slug}`,
+    variables: { name: roomName },
+    image: room.image.src,
+  });
+}
 
 export default async function RoomPage({ params }: RoomPageProps) {
   if (!sectionVisibility.gallery) notFound();

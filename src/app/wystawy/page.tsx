@@ -7,7 +7,7 @@ import { LandingBackButton } from "@/components/landing-back-button";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import { sectionVisibility } from "@/lib/site-sections";
 
-export const generateMetadata = () => getLocalizedMetadata("exhibitions");
+export const generateMetadata = () => getLocalizedMetadata("exhibitions", { path: "/wystawy" });
 export const dynamic = "force-dynamic";
 
 function formatDate(locale: string, date?: string) {

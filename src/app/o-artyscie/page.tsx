@@ -4,7 +4,10 @@ import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import biographies from "@/i18n/biography.json";
 import aboutFacts from "@/i18n/about-facts.json";
 
-export const generateMetadata = () => getLocalizedMetadata("aboutArtist");
+export const generateMetadata = () => getLocalizedMetadata("about", {
+  path: "/o-artyscie",
+  image: "/media/zbigniew_cortez_zajac.webp",
+});
 
 type AboutFacts = {
   title: string;

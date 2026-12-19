@@ -1,13 +1,28 @@
+import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExhibitionGallery } from "@/components/exhibition-gallery";
 import { getPublicExhibition } from "@/lib/catalog.server";
-import { getRequestPreferences } from "@/lib/i18n.server";
+import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import { sectionVisibility } from "@/lib/site-sections";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const exhibition = await getPublicExhibition((await params).slug);
+  if (!sectionVisibility.exhibitions || !exhibition) {
+    return { title: "Wystawa", robots: { index: false, follow: false } };
+  }
+  return getLocalizedMetadata("exhibitions", {
+    path: `/wystawy/${exhibition.slug}`,
+    title: exhibition.title,
+    description: exhibition.description?.slice(0, 160) || undefined,
+    image: exhibition.image?.src,
+    type: "article",
+  });
+}
 
 function formatDate(locale: string, date?: string) {
   return date ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(`${date}T00:00:00`)) : undefined;

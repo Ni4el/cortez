@@ -32,7 +32,7 @@ const sectionImages = [
   { src: `/media/order/dostawa.webp?v=${orderImageVersion}`, width: 1000, height: 1260 },
 ] as const;
 
-export const generateMetadata = () => getLocalizedMetadata("order");
+export const generateMetadata = () => getLocalizedMetadata("order", { path: "/zamow" });
 
 export default async function OrderPage() {
   if (!sectionVisibility.order) notFound();

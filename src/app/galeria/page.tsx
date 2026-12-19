@@ -6,7 +6,10 @@ import { sectionVisibility } from "@/lib/site-sections";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 
-export const generateMetadata = () => getLocalizedMetadata("gallery");
+export const generateMetadata = () => getLocalizedMetadata("gallery", {
+  path: "/galeria",
+  image: "/media/wejscie_do_galerii2.webp",
+});
 export const dynamic = "force-dynamic";
 
 export default async function GalleryPage() {
