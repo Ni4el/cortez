@@ -124,9 +124,9 @@ export function AdminCatalogs({
   const [expandedTags, setExpandedTags] = useState<Set<string>>(() => new Set());
   const [catalogSearches, setCatalogSearches] = useState<Record<string, string>>({});
   const [outsideOpen, setOutsideOpen] = useState(false);
-  const [creatingCatalog, setCreatingCatalog] = useState(false);
-  const [newCatalogName, setNewCatalogName] = useState("");
-  const [selectedOutsideIds, setSelectedOutsideIds] = useState<Set<string>>(() => new Set());
+  const [manualCatalogName, setManualCatalogName] = useState("");
+  const [manualSearch, setManualSearch] = useState("");
+  const [manualSelectedIds, setManualSelectedIds] = useState<Set<string>>(() => new Set());
 
   const sortedArtworks = useMemo(
     () => [...artworks].sort((first, second) => (first.title || first.slug).localeCompare(second.title || second.slug, "pl", { sensitivity: "base", numeric: true })),
@@ -344,21 +344,27 @@ export function AdminCatalogs({
     void persistCatalogs(draft, tagLinks, workLinks);
   }
 
-  function beginCreateCatalog() {
-    setOutsideOpen(true);
-    setCreatingCatalog(true);
-    setNewCatalogName("");
-    setSelectedOutsideIds(new Set(outsideCatalogArtworks.map((artwork) => artwork.id)));
+  const visibleCatalogArtworkIds = new Set<string>();
+  for (const catalog of draft) {
+    const catalogArtworks = artworksByCatalog.get(catalog.catalogId) ?? [];
+    for (const artwork of catalogArtworks) {
+      if (!isVisibleInCatalog(catalog, artwork.id)) continue;
+      const dimensions = parseArtworkDimensions(artwork.size);
+      if (dimensions.width <= 0 || dimensions.height <= 0) continue;
+      if (artwork.publicationStatus !== "published" || !artwork.title || !artwork.thumbnail) continue;
+      visibleCatalogArtworkIds.add(artwork.id);
+    }
   }
+  const publishedArtworkCount = artworks.filter((artwork) => artwork.publicationStatus === "published").length;
+  const manualQuery = manualSearch.trim().toLocaleLowerCase("pl");
+  const manualMatchingArtworks = manualQuery
+    ? sortedArtworks.filter((artwork) => `${artwork.title ?? ""} ${artwork.slug}`.toLocaleLowerCase("pl").includes(manualQuery))
+    : [];
+  const manualSearchResults = manualMatchingArtworks.slice(0, searchResultLimit);
+  const selectedManualArtworks = sortedArtworks.filter((artwork) => manualSelectedIds.has(artwork.id));
 
-  function cancelCreateCatalog() {
-    setCreatingCatalog(false);
-    setNewCatalogName("");
-    setSelectedOutsideIds(new Set());
-  }
-
-  function toggleOutsideSelection(artworkId: string) {
-    setSelectedOutsideIds((current) => {
+  function toggleManualSelection(artworkId: string) {
+    setManualSelectedIds((current) => {
       const next = new Set(current);
       if (next.has(artworkId)) next.delete(artworkId);
       else next.add(artworkId);
@@ -367,8 +373,8 @@ export function AdminCatalogs({
   }
 
   async function createCatalogFromSelectedWorks() {
-    const name = newCatalogName.trim();
-    const selectedIds = outsideCatalogArtworks.filter((artwork) => selectedOutsideIds.has(artwork.id)).map((artwork) => artwork.id);
+    const name = manualCatalogName.trim();
+    const selectedIds = sortedArtworks.filter((artwork) => manualSelectedIds.has(artwork.id)).map((artwork) => artwork.id);
     if (!name || !selectedIds.length || busy) return;
     if (!supabase) {
       onError("Brak konfiguracji Supabase.");
@@ -390,10 +396,10 @@ export function AdminCatalogs({
     ];
     setDraft(nextDraft);
     setWorkLinks(nextWorkLinks);
-    setCreatingCatalog(false);
-    setNewCatalogName("");
-    setSelectedOutsideIds(new Set());
-    await persistCatalogs(nextDraft, tagLinks, nextWorkLinks, "Katalog utworzono bez nowego tagu.");
+    setManualCatalogName("");
+    setManualSearch("");
+    setManualSelectedIds(new Set());
+    await persistCatalogs(nextDraft, tagLinks, nextWorkLinks, "Katalog utworzono z wybranych dzieł.");
   }
 
   async function addArtworkToCatalog(catalog: CatalogDraft, artwork: AdminCatalogArtwork) {
@@ -416,36 +422,125 @@ export function AdminCatalogs({
   return (
     <section className="admin-catalogs">
       <div className="admin-section-title">
-        <h2>Katalogi publiczne</h2>
+        <div className="admin-catalog-summary">
+          <h2>Katalogi publiczne</h2>
+          <span className="admin-catalog-count" title="Widoczne w katalogach / opublikowane dzieła">{visibleCatalogArtworkIds.size}/{publishedArtworkCount}</span>
+        </div>
         <button className="button" type="button" disabled={busy} onClick={() => void saveCatalogs()}>
           {busy ? "Zapisuję…" : "Zapisz katalogi"}
         </button>
       </div>
       <p className="admin-help">
-        Możesz dodać katalog z istniejącego tagu albo utworzyć katalog ręczny z dzieł spoza katalogów — bez tworzenia nowego tagu. W każdym katalogu wyszukasz dzieło po nazwie i dodasz je bezpośrednio do katalogu. Dzieła bez wymiaru są pomijane i oznaczone jako wyszarzone.
+        Możesz dodać katalog z istniejącego tagu albo utworzyć katalog ręczny z wybranych dzieł — bez tworzenia nowego tagu. W każdym katalogu wyszukasz dzieło po nazwie i dodasz je bezpośrednio do katalogu. Dzieła bez wymiaru są pomijane i oznaczone jako wyszarzone.
       </p>
 
       <section className="admin-catalog-block">
         <header className="admin-catalog-block-header">
           <div className="admin-catalog-heading">
             <span className="eyebrow">Nowy katalog</span>
-            <span className="admin-catalog-name">Dodaj katalog z tagu</span>
+            <span className="admin-catalog-name">Dodaj katalog</span>
           </div>
         </header>
-        <label className="admin-field">Wybierz tag
-          <select
-            value=""
-            disabled={busy || !availableTagsToAdd.length}
-            onChange={(event) => {
-              const tagId = event.target.value;
-              if (tagId) addCatalogFromTag(tagId);
-            }}
-          >
-            <option value="">{availableTagsToAdd.length ? "— wybierz tag —" : "Wszystkie tagi mają już katalog"}</option>
-            {availableTagsToAdd.map((tag) => <option key={tag.id} value={tag.id}>{tag.name} — {formatArtworkCount(tagArtworkCounts.get(tag.id) ?? 0)}</option>)}
-          </select>
-        </label>
-        <p className="admin-help">Katalog będzie automatycznie korzystał z dzieł oznaczonych wybranym tagiem. Zapisz katalogi, aby go opublikować.</p>
+        <div className="admin-catalog-create-grid">
+          <div className="admin-catalog-create-option">
+            <h3>Dodaj katalog z tagu</h3>
+            <label className="admin-field">Wybierz tag
+              <select
+                value=""
+                disabled={busy || !availableTagsToAdd.length}
+                onChange={(event) => {
+                  const tagId = event.target.value;
+                  if (tagId) addCatalogFromTag(tagId);
+                }}
+              >
+                <option value="">{availableTagsToAdd.length ? "— wybierz tag —" : "Wszystkie tagi mają już katalog"}</option>
+                {availableTagsToAdd.map((tag) => <option key={tag.id} value={tag.id}>{tag.name} — {formatArtworkCount(tagArtworkCounts.get(tag.id) ?? 0)}</option>)}
+              </select>
+            </label>
+            <p className="admin-help">Katalog będzie automatycznie korzystał z dzieł oznaczonych wybranym tagiem. Zapisz katalogi, aby go opublikować.</p>
+          </div>
+
+          <div className="admin-catalog-create-option">
+            <h3>Dodaj katalog z dzieł</h3>
+            <label className="admin-field">Nazwa katalogu
+              <input value={manualCatalogName} disabled={busy} onChange={(event) => setManualCatalogName(event.target.value)} placeholder="np. Kolekcja" />
+            </label>
+            <label className="admin-field">Wybierz dzieła po nazwie
+              <input type="search" value={manualSearch} disabled={busy} onChange={(event) => setManualSearch(event.target.value)} placeholder="Szukaj po nazwie dzieła" />
+            </label>
+            {manualQuery ? <div className="admin-catalog-works">
+              {manualSearchResults.length ? manualSearchResults.map((artwork) => {
+                const title = artwork.title || artwork.slug;
+                const artworkTagsForWork = tagsByArtwork.get(artwork.id) ?? [];
+                return (
+                  <article className="admin-catalog-work" key={artwork.id}>
+                    {artwork.thumbnail ? (
+                      <AdminHoverImage
+                        src={artwork.thumbnail.src}
+                        alt={`Podgląd: ${title}`}
+                        width={artwork.thumbnail.width}
+                        height={artwork.thumbnail.height}
+                        sizes="56px"
+                        className="admin-catalog-work-thumb"
+                      />
+                    ) : (
+                      <span className="admin-catalog-work-thumb admin-catalog-work-noimage">Brak zdjęcia</span>
+                    )}
+                    <div className="admin-catalog-work-copy">
+                      <strong title={title}>{title}</strong>
+                      <small>{artwork.size || "Brak wymiaru"}{artwork.publicationStatus !== "published" ? " · nieopublikowane" : ""}</small>
+                      <small className="admin-catalog-work-tags">Tagi: {artworkTagsForWork.length ? artworkTagsForWork.map((tag) => tag.name).join(", ") : "Brak tagu"}</small>
+                    </div>
+                    <label className="admin-check admin-catalog-visibility">
+                      <input
+                        type="checkbox"
+                        checked={manualSelectedIds.has(artwork.id)}
+                        disabled={busy}
+                        onChange={() => toggleManualSelection(artwork.id)}
+                      />
+                      Wybierz
+                    </label>
+                  </article>
+                );
+              }) : <p className="admin-help">Brak dzieł pasujących do wyszukiwania.</p>}
+              {manualMatchingArtworks.length > manualSearchResults.length ? <p className="admin-help">Pokazano pierwsze {manualSearchResults.length} z {manualMatchingArtworks.length} wyników — doprecyzuj wyszukiwanie.</p> : null}
+            </div> : <p className="admin-help">Wpisz nazwę dzieła, aby je wyszukać i wybrać do nowego katalogu.</p>}
+            {selectedManualArtworks.length ? <div className="admin-catalog-selected">
+              <span>Wybrane dzieła ({selectedManualArtworks.length}):</span>
+              <div className="admin-catalog-selected-items">
+                {selectedManualArtworks.map((artwork) => (
+                  <button type="button" key={artwork.id} className="admin-button" disabled={busy} onClick={() => toggleManualSelection(artwork.id)} title="Usuń z wybranych">
+                    {artwork.title || artwork.slug} ×
+                  </button>
+                ))}
+              </div>
+            </div> : null}
+            <div className="admin-form-actions">
+              <button
+                className="button"
+                type="button"
+                disabled={busy || !manualCatalogName.trim() || selectedManualArtworks.length === 0}
+                onClick={() => void createCatalogFromSelectedWorks()}
+              >
+                Dodaj katalog z dzieł
+              </button>
+              {(manualCatalogName || manualSearch || selectedManualArtworks.length > 0) ? (
+                <button
+                  className="admin-button"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setManualCatalogName("");
+                    setManualSearch("");
+                    setManualSelectedIds(new Set());
+                  }}
+                >
+                  Anuluj
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="admin-catalog-block">
@@ -464,37 +559,11 @@ export function AdminCatalogs({
               <span className="admin-catalog-count">{availableWorksLabel(outsideCatalogArtworks.length)}</span>
             </span>
           </button>
-          {!creatingCatalog ? (
-            <div className="admin-catalog-actions">
-              <button
-                className="admin-button"
-                type="button"
-                disabled={busy || !outsideCatalogArtworks.length}
-                title={!outsideCatalogArtworks.length ? "Brak dostępnych dzieł poza katalogami" : undefined}
-                onClick={beginCreateCatalog}
-              >
-                Utwórz katalog
-              </button>
-            </div>
-          ) : null}
         </header>
         <div id="catalog-outside-panel" className="admin-catalog-panel">
           {outsideOpen ? (
             <div className="admin-catalog-works">
-              {creatingCatalog ? (
-                <div className="admin-catalog-create">
-                  <label className="admin-field">Nazwa katalogu
-                    <input required value={newCatalogName} disabled={busy} onChange={(event) => setNewCatalogName(event.target.value)} placeholder="np. Kolekcja" />
-                  </label>
-                  <p className="admin-help">Zaznacz dzieła, które mają wejść do katalogu. Wszystkie są zaznaczone domyślnie. Katalog powstanie bez tworzenia nowego tagu.</p>
-                  <div className="admin-form-actions">
-                    <button className="button" type="button" disabled={busy || !newCatalogName.trim() || selectedOutsideIds.size === 0} onClick={() => void createCatalogFromSelectedWorks()}>Utwórz katalog</button>
-                    <button className="admin-button" type="button" disabled={busy} onClick={cancelCreateCatalog}>Anuluj</button>
-                  </div>
-                </div>
-              ) : (
-                <p className="admin-help">Opublikowane, dostępne dzieła, których nie obejmuje żaden z wybranych katalogów.</p>
-              )}
+              <p className="admin-help">Opublikowane, dostępne dzieła, których nie obejmuje żaden z wybranych katalogów.</p>
               {outsideCatalogArtworks.length ? outsideCatalogArtworks.map((artwork) => {
                 const title = artwork.title || artwork.slug;
                 const artworkTagsForWork = tagsByArtwork.get(artwork.id) ?? [];
@@ -517,17 +586,6 @@ export function AdminCatalogs({
                       <small>{artwork.size || "Brak wymiaru"}</small>
                       <small className="admin-catalog-work-tags">Tagi: {artworkTagsForWork.length ? artworkTagsForWork.map((tag) => tag.name).join(", ") : "Brak tagu"}</small>
                     </div>
-                    {creatingCatalog ? (
-                      <label className="admin-check admin-catalog-visibility">
-                        <input
-                          type="checkbox"
-                          checked={selectedOutsideIds.has(artwork.id)}
-                          disabled={busy}
-                          onChange={() => toggleOutsideSelection(artwork.id)}
-                        />
-                        Dodaj
-                      </label>
-                    ) : null}
                   </article>
                 );
               }) : <p className="admin-help">Wszystkie dostępne dzieła są uwzględnione w katalogach.</p>}

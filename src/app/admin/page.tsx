@@ -16,7 +16,7 @@ import { revalidateArtworkCatalog, revalidateExhibitions } from "@/app/admin/act
 import { sortCurrencies } from "@/lib/locale-values";
 import { artworkPlaces, availabilityLabels, formatPrice, type Artwork as CatalogArtwork } from "@/lib/catalog";
 import { formatArtworkCount } from "@/lib/dimension-catalogs";
-import { artworkFilterTextKeys, emptyArtworkFilters, filterArtworks, getArtworkFilterOptions, type ArtworkFilters } from "@/lib/artwork-filters";
+import { artworkFilterMissingValue, artworkFilterTextKeys, emptyArtworkFilters, filterArtworks, getArtworkFilterOptions, type ArtworkFilters } from "@/lib/artwork-filters";
 import type { Database } from "@/lib/supabase/database.types";
 
 type Row = Record<string, string | number | boolean | null | undefined>;
@@ -1125,14 +1125,33 @@ export default function AdminPage() {
                     {Object.entries(availabilityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </label>
+                <label className="filter-field">Status opublikowania
+                  <select value={adminFilters.publicationStatus} onChange={(event) => setAdminFilters({ ...adminFilters, publicationStatus: event.target.value })}>
+                    <option value="">Wszystkie</option>
+                    <option value="published">Opublikowane</option>
+                    <option value="draft">Szkic</option>
+                    <option value="hidden">Ukryte</option>
+                  </select>
+                </label>
+                <label className="filter-field">Miejsce
+                  <select value={adminFilters.place} onChange={(event) => setAdminFilters({ ...adminFilters, place: event.target.value })}>
+                    <option value="">Wszystkie</option>
+                    <option value={artworkFilterMissingValue}>- brak -</option>
+                    {filterOptions.places.map((place) => <option key={place} value={place}>{place}</option>)}
+                  </select>
+                </label>
                 <label className="filter-field">Rok namalowania
                   <select value={adminFilters.year} onChange={(event) => setAdminFilters({ ...adminFilters, year: event.target.value })}>
-                    <option value="">Wszystkie</option>{filterYears.map((year) => <option key={year} value={year}>{year}</option>)}
+                    <option value="">Wszystkie</option>
+                    <option value={artworkFilterMissingValue}>- brak -</option>
+                    {filterYears.map((year) => <option key={year} value={year}>{year}</option>)}
                   </select>
                 </label>
                 <label className="filter-field">Technika
                   <select value={adminFilters.method} onChange={(event) => setAdminFilters({ ...adminFilters, method: event.target.value })}>
-                    <option value="">Wszystkie</option>{filterOptions.methods.map((method) => <option key={method} value={method}>{method}</option>)}
+                    <option value="">Wszystkie</option>
+                    <option value={artworkFilterMissingValue}>- brak -</option>
+                    {filterOptions.methods.map((method) => <option key={method} value={method}>{method}</option>)}
                   </select>
                 </label>
                 <label className="filter-field">Cena do ({adminPriceCurrency})
@@ -1155,12 +1174,36 @@ export default function AdminPage() {
                 </label>
                 <label className="filter-field">Rozmiar
                   <select value={adminFilters.size} onChange={(event) => setAdminFilters({ ...adminFilters, size: event.target.value })}>
-                    <option value="">Wszystkie</option>{filterOptions.sizes.map((size) => <option key={size} value={size}>{size}</option>)}
+                    <option value="">Wszystkie</option>
+                    <option value={artworkFilterMissingValue}>- brak -</option>
+                    {filterOptions.sizes.map((size) => <option key={size} value={size}>{size}</option>)}
                   </select>
                 </label>
                 {filterOptions.tags.length > 0 && <details className="filter-tags-details">
                   <summary>Tagi{adminFilters.tags.length ? ` (${adminFilters.tags.length})` : ""}</summary>
-                  <div className="admin-tag-picker filter-tags">{filterOptions.tags.map((tag) => <label key={tag.id}><input type="checkbox" checked={adminFilters.tags.includes(tag.id)} onChange={(event) => setAdminFilters({ ...adminFilters, tags: event.target.checked ? [...adminFilters.tags, tag.id] : adminFilters.tags.filter((id) => id !== tag.id) })} /> {tag.name}</label>)}</div>
+                  <div className="admin-tag-picker filter-tags">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={adminFilters.tags.includes(artworkFilterMissingValue)}
+                        onChange={(event) => setAdminFilters({ ...adminFilters, tags: event.target.checked ? [artworkFilterMissingValue] : [] })}
+                      /> - brak -
+                    </label>
+                    {filterOptions.tags.map((tag) => (
+                      <label key={tag.id}>
+                        <input
+                          type="checkbox"
+                          checked={adminFilters.tags.includes(tag.id)}
+                          onChange={(event) => setAdminFilters({
+                            ...adminFilters,
+                            tags: event.target.checked
+                              ? [...adminFilters.tags.filter((id) => id !== artworkFilterMissingValue), tag.id]
+                              : adminFilters.tags.filter((id) => id !== tag.id),
+                          })}
+                        /> {tag.name}
+                      </label>
+                    ))}
+                  </div>
                 </details>}
               </div>
               <div className="filter-actions">
