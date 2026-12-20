@@ -6,19 +6,20 @@ import { sectionVisibility } from "@/lib/site-sections";
 
 export async function generateMetadata() {
   const { language } = await getRequestPreferences();
-  return { title: getLegalUi(language.code).termsTitle, robots: { index: false, follow: false } };
+  return { title: getLegalUi(language.code).privacyTitle, robots: { index: false, follow: false } };
 }
 
-export default async function TermsPage() {
+export default async function PrivacyPage() {
   if (!sectionVisibility.order) notFound();
   const { language, messages } = await getRequestPreferences();
   const ui = getLegalUi(language.code);
 
   return (
     <LegalDocumentPage
-      document={getLegalDocument("terms", language.code)}
+      document={getLegalDocument("privacy", language.code)}
       ui={ui}
       eyebrow={messages.orders}
+      locale={language.code}
     />
   );
 }

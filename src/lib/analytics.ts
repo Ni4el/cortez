@@ -1,5 +1,8 @@
 "use client";
 
+import { stripLocalePrefix } from "@/lib/locale-routing";
+import { trackGa4Event } from "@/lib/ga4";
+
 export type AnalyticsEventName =
   | "page_view"
   | "catalog_view"
@@ -121,10 +124,11 @@ function getDeviceType(): "mobile" | "tablet" | "desktop" | "unknown" {
 }
 
 export function routeForPath(pathname: string): string {
-  if (pathname.startsWith("/dziela/")) return "/dziela/[slug]";
-  if (pathname.startsWith("/galeria/")) return "/galeria/[roomId]";
-  if (pathname.startsWith("/wystawy/")) return "/wystawy/[slug]";
-  return pathname || "/";
+  const path = stripLocalePrefix(pathname);
+  if (path.startsWith("/dziela/")) return "/dziela/[slug]";
+  if (path.startsWith("/galeria/")) return "/galeria/[roomId]";
+  if (path.startsWith("/wystawy/")) return "/wystawy/[slug]";
+  return path || "/";
 }
 
 export function setAnalyticsContext(next: Partial<AnalyticsContext>) {
@@ -150,8 +154,9 @@ export function setAnalyticsConsentState(state: "unknown" | "granted" | "denied"
       window.clearTimeout(flushTimer);
       flushTimer = null;
     }
-  } else if (typeof window !== "undefined" && (window.location.pathname === "/katalogi" || window.location.pathname === "/dziela")) {
-    markCatalogEntry();
+  } else if (typeof window !== "undefined") {
+    const pathname = stripLocalePrefix(window.location.pathname);
+    if (pathname === "/katalogi" || pathname === "/dziela") markCatalogEntry();
   }
 }
 
@@ -185,9 +190,15 @@ function sanitizeProps(props: AnalyticsProps): AnalyticsProps {
 }
 
 export function track(name: AnalyticsEventName, props: AnalyticsProps = {}) {
-  if (!enabled || consentState !== "granted" || typeof window === "undefined") return;
-  if (window.location.pathname.startsWith("/admin")) return;
-  if (!context.path) return;
+  if (consentState !== "granted" || typeof window === "undefined") return;
+  if (window.location.pathname.startsWith("/admin") || !context.path) return;
+  const sanitizedProps = sanitizeProps(props);
+  trackGa4Event(name, {
+    ...sanitizedProps,
+    language: context.language,
+    currency: context.currency,
+  });
+  if (!enabled) return;
 
   queue.push({
     eventId: uuid(),
@@ -205,7 +216,7 @@ export function track(name: AnalyticsEventName, props: AnalyticsProps = {}) {
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
     durationMs: Math.max(0, Math.round(performance.now() - context.pageStartedAt)),
-    props: sanitizeProps(props),
+    props: sanitizedProps,
   });
 
   if (queue.length >= maxBatchSize) void flushAnalytics();
@@ -221,7 +232,7 @@ function scheduleFlush() {
 }
 
 export function trackPageView() {
-  if (!enabled || consentState !== "granted" || typeof window === "undefined") return;
+  if (consentState !== "granted" || typeof window === "undefined" || window.location.pathname.startsWith("/admin")) return;
   const key = `${context.path}?${window.location.search}`;
   const now = Date.now();
   if (key === lastPageViewKey && now - lastPageViewAt < 1000) return;
@@ -244,7 +255,7 @@ export function trackScrollDepth(depth: number) {
 }
 
 export function trackUiClick(element: Element) {
-  if (!enabled || consentState !== "granted" || typeof window === "undefined" || window.location.pathname.startsWith("/admin") || !context.path) return;
+  if (consentState !== "granted" || typeof window === "undefined" || window.location.pathname.startsWith("/admin") || !context.path) return;
   const key = element.getAttribute("data-analytics");
   if (!key) return;
   const tag = element.tagName.toLowerCase();
@@ -256,6 +267,8 @@ export function trackUiClick(element: Element) {
   const props: AnalyticsProps = isExternal && anchor instanceof HTMLAnchorElement
     ? { destination_host: anchor.hostname, element_key: key.slice(0, 160) }
     : { element_key: key.slice(0, 160) };
+  trackGa4Event(eventName, { ...props, language: context.language, currency: context.currency });
+  if (!enabled) return;
 
   queue.push({
     eventId: uuid(),

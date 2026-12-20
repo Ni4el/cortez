@@ -1,8 +1,9 @@
 import Image from "next/image";
 import type { Room } from "@/lib/catalog";
+import { localizedPath } from "@/lib/locale-routing";
 import { pointsToSvg } from "@/lib/room-hotspots";
 
-export function RoomHotspotMap({ room }: { room: Room }) {
+export function RoomHotspotMap({ room, locale }: { room: Room; locale: string }) {
   return (
     <div className="room-image-wrap">
       <Image
@@ -24,9 +25,9 @@ export function RoomHotspotMap({ room }: { room: Room }) {
           {room.hotspots.map((hotspot) => {
             const points = pointsToSvg(hotspot.points);
             const href = hotspot.type === "artwork" && hotspot.artworkSlug
-              ? `/dziela/${hotspot.artworkSlug}`
+              ? localizedPath(`/dziela/${hotspot.artworkSlug}`, locale)
               : hotspot.type === "room" && hotspot.targetRoomSlug
-                ? `/galeria/${hotspot.targetRoomSlug}`
+                ? localizedPath(`/galeria/${hotspot.targetRoomSlug}`, locale)
                 : null;
             if (!href) return null;
             return (

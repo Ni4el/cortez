@@ -4,7 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 import { hasBankDetails, orderConfig } from "@/lib/order-config";
-import { reserveArtworkAction } from "@/app/dziela/actions";
+import { reserveArtworkAction } from "@/app/[locale]/dziela/actions";
 import { sendInquiryAction, sendReservationEmailAction } from "@/app/mail-actions";
 import { getCatalogAge, track } from "@/lib/analytics";
 

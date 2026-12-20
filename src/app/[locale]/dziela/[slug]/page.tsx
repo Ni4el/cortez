@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/catalog";
 import { getPublicArtwork } from "@/lib/catalog.server";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import { getSeoLanguage } from "@/lib/seo";
+import { localizedPath } from "@/lib/locale-routing";
 import { absoluteUrl, siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
   const displayImage = artwork.highResolutionView ?? artwork.thumbnail ?? artwork.wallView;
   const galleryImages = artwork.images.length ? artwork.images : displayImage ? [displayImage] : [];
   const seo = getSeoLanguage(language.code);
-  const pageUrl = absoluteUrl(`/dziela/${artwork.slug}`);
+  const pageUrl = absoluteUrl(localizedPath(`/dziela/${artwork.slug}`, language.code));
   const offer = typeof artwork.price === "number" ? {
     "@type": "Offer",
     price: artwork.price,

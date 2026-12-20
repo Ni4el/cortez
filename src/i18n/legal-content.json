@@ -207,9 +207,10 @@
           },
           {
             "id": "analityka",
-            "title": "Analityka wewnętrzna",
+            "title": "Analityka wewnętrzna i Google Analytics 4",
             "paragraphs": [
               "Prowadzimy własną, pierwszoosobową analitykę ruchu, aby lepiej rozumieć korzystanie z serwisu. Zapisujemy identyfikator sesji w pamięci sesyjnej przeglądarki, informacje o odwiedzonych podstronach, kliknięcia w oznaczone elementy interfejsu, język, walutę oraz typ urządzenia.",
+              "Po wyrażeniu zgody w banerze cookies korzystamy również z Google Analytics 4 (dostawca: Google Ireland Limited) w celu analizy ruchu i sposobu korzystania z serwisu. Google Analytics uruchamiamy dopiero po udzieleniu zgody; zgodę można w każdej chwili wycofać w ustawieniach cookies.",
               "Nie zapisujemy adresów e-mail, treści formularzy, surowych adresów IP ani pełnych danych kontaktowych. Adres IP może być wykorzystany wyłącznie przejściowo do ograniczania nadużyć i nie jest przechowywany w tabelach analitycznych.",
               "Dane analityczne są przechowywane przez ograniczony czas i dostępne wyłącznie administratorowi serwisu. Nie łączymy ich z danymi osobowymi ani nie wykorzystujemy do profilowania reklamowego."
             ]
@@ -429,9 +430,10 @@
           },
           {
             "id": "analityka",
-            "title": "Internal analytics",
+            "title": "Internal analytics and Google Analytics 4",
             "paragraphs": [
               "We run our own first-party traffic analytics to better understand how the website is used. We store a session identifier in the browser's session storage, information about visited subpages, clicks on marked interface elements, language, currency and device type.",
+              "With your consent in the cookie banner, we also use Google Analytics 4 (provider: Google Ireland Limited) to analyse traffic and how the website is used. Google Analytics is loaded only after consent; you can withdraw consent at any time in the cookie settings.",
               "We do not store e-mail addresses, form contents, raw IP addresses or full contact details. An IP address may be used only temporarily to limit abuse and is not stored in analytics tables.",
               "Analytics data is stored for a limited time and is available only to the website administrator. We do not combine it with personal data or use it for advertising profiling."
             ]
@@ -651,9 +653,10 @@
           },
           {
             "id": "analityka",
-            "title": "Interne Analyse",
+            "title": "Interne Analyse und Google Analytics 4",
             "paragraphs": [
               "Wir betreiben eine eigene First-Party-Verkehrsanalyse, um die Nutzung der Website besser zu verstehen. Wir speichern eine Sitzungskennung im Sitzungsspeicher des Browsers, Informationen zu besuchten Unterseiten, Klicks auf gekennzeichnete Schnittstellenelemente, Sprache, Währung und Gerätetyp.",
+              "Mit Ihrer Einwilligung im Cookie-Banner nutzen wir außerdem Google Analytics 4 (Anbieter: Google Ireland Limited), um die Nutzung der Website zu analysieren. Google Analytics wird erst nach Ihrer Einwilligung geladen; die Einwilligung können Sie jederzeit in den Cookie-Einstellungen widerrufen.",
               "Wir speichern keine E-Mail-Adressen, Formularinhalte, rohen IP-Adressen oder vollständigen Kontaktdaten. Eine IP-Adresse kann ausschließlich vorübergehend zur Begrenzung von Missbrauch verwendet werden und wird nicht in Analysetabellen gespeichert.",
               "Analysedaten werden für einen begrenzten Zeitraum gespeichert und sind ausschließlich dem Administrator der Website zugänglich. Wir verbinden sie nicht mit personenbezogenen Daten und nutzen sie nicht für Werbeprofiling."
             ]
@@ -873,9 +876,10 @@
           },
           {
             "id": "analityka",
-            "title": "Analyse interne",
+            "title": "Analyse interne et Google Analytics 4",
             "paragraphs": [
               "Nous exploitons notre propre analyse de trafic first-party afin de mieux comprendre l'utilisation du site. Nous enregistrons un identifiant de session dans le stockage de session du navigateur, des informations sur les sous-pages visitées, les clics sur des éléments d'interface balisés, la langue, la devise et le type d'appareil.",
+              "Avec votre consentement dans la bannière cookies, nous utilisons également Google Analytics 4 (fournisseur : Google Ireland Limited) afin d'analyser le trafic et l'utilisation du site. Google Analytics n'est chargé qu'après votre consentement ; vous pouvez le retirer à tout moment dans les paramètres des cookies.",
               "Nous n'enregistrons pas les adresses e-mail, le contenu des formulaires, les adresses IP brutes ni les coordonnées complètes. Une adresse IP peut être utilisée uniquement de manière temporaire pour limiter les abus et n'est pas conservée dans les tables d'analyse.",
               "Les données d'analyse sont conservées pendant une durée limitée et ne sont accessibles qu'à l'administrateur du site. Nous ne les associons pas à des données personnelles et ne les utilisons pas pour du profilage publicitaire."
             ]

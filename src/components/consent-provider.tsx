@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocale } from "@/components/locale-provider";
+import { localizedPath } from "@/lib/locale-routing";
 import consentContent from "@/i18n/consent.json";
 import { clearAnalyticsSession, getAnalyticsSessionKey, setAnalyticsConsentState } from "@/lib/analytics";
 import { deleteAnalyticsData, exportAnalyticsData, getConsentId, recordConsent, withdrawAnalytics } from "@/lib/consent-client";
@@ -179,7 +180,7 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
             </div>
             {privacyMessage ? <p className="admin-help" role="status">{privacyMessage}</p> : null}
           </div> : null}
-          <p><Link className="text-link" href="/zamow/polityka-prywatnosci#cookies">{copy.privacy}</Link></p>
+          <p><Link className="text-link" href={localizedPath("/zamow/polityka-prywatnosci#cookies", language.code)}>{copy.privacy}</Link></p>
         </div>
         <div className="cookie-banner-actions">
           {settingsOpen ? <>

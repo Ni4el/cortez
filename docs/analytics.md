@@ -961,9 +961,9 @@ Funkcje raportowe powinny:
 
 ## 11. Integracja z GA4
 
-Integrację dodajemy po uruchomieniu i sprawdzeniu własnej analityki.
+Integracja GA4 jest zaimplementowana w `src/lib/ga4.ts` i włączana przez `NEXT_PUBLIC_GA_MEASUREMENT_ID`. Skrypt uruchamia się dopiero po zgodzie na analitykę, z Consent Mode v2 (`analytics_storage: granted`, reklamowe kanały pozostają `denied`). Po wycofaniu zgody GA4 jest wyłączane i czyszczone są cookies `_ga*`. Instrukcja konfiguracji panelu GA4 znajduje się w `docs/seo-ga4.md`.
 
-Wszystkie zdarzenia przechodzą przez `track()`. Można dodać adapter, który wysyła zatwierdzone zdarzenia do GA4, jeśli zgoda użytkownika na to pozwala.
+Wszystkie zdarzenia przechodzą przez `track()` i są przekazywane do GA4 po udzieleniu zgody.
 
 Przykładowe mapowanie:
 

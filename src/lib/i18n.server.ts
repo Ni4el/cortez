@@ -1,8 +1,9 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { getLanguage, getMessages, languages, type Currency } from "@/lib/i18n";
+import { isSupportedLocale } from "@/lib/locale-routing";
 import { getSelectedCurrency, sortCurrencies } from "@/lib/locale-values";
 import { buildSeoMetadata, type SeoMetadataOptions, type SeoPageKey } from "@/lib/seo";
 
@@ -33,8 +34,9 @@ const getCurrencySettings = unstable_cache(
 );
 
 export const getRequestPreferences = cache(async () => {
-  const cookieStore = await cookies();
-  const language = getLanguage(cookieStore.get("language")?.value);
+  const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
+  const headerLocale = requestHeaders.get("x-locale");
+  const language = getLanguage(isSupportedLocale(headerLocale) ? headerLocale : cookieStore.get("language")?.value);
   const { currencies, defaults } = await getCurrencySettings();
   const requested = cookieStore.get("currency")?.value;
   const currency = getSelectedCurrency(requested, language, currencies, defaults) ?? "PLN";

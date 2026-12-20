@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLocale } from "@/components/locale-provider";
+import { localizedPath } from "@/lib/locale-routing";
 
 type LandingBackButtonProps = {
   /** Fallback anchor on the landing page, e.g. "#galeria" */
@@ -11,9 +12,9 @@ type LandingBackButtonProps = {
 };
 
 export function LandingBackButton({ defaultHash = "" }: LandingBackButtonProps) {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const router = useRouter();
-  const [returnHref, setReturnHref] = useState("/" + defaultHash);
+  const [returnHref, setReturnHref] = useState(() => localizedPath("/" + defaultHash, language.code));
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

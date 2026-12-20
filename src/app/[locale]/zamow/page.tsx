@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { OrderImage } from "@/components/order-image";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
+import { localizedPath } from "@/lib/locale-routing";
 import { sectionVisibility } from "@/lib/site-sections";
 import orderContent from "@/i18n/order-content.json";
 
@@ -64,7 +65,7 @@ export default async function OrderPage() {
               <div className="order-section-copy">
                 <h2>{section.title}</h2>
                 {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-                {index === 0 ? <Link className="button order-section-cta" href="/#kontakt">{m.contact}</Link> : null}
+                {index === 0 ? <Link className="button order-section-cta" href={localizedPath("/#kontakt", language.code)}>{m.contact}</Link> : null}
               </div>
             </section>
           );
@@ -79,7 +80,7 @@ export default async function OrderPage() {
           <ul className="order-document-list">
             {content.documents.items.map((item) => (
               <li key={item.href}>
-                <Link className="order-document-link" href={item.href}>
+                <Link className="order-document-link" href={localizedPath(item.href, language.code)}>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
                   <span>{m.details}</span>

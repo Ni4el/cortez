@@ -8,9 +8,10 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageToggle } from "@/components/language-toggle";
 import { SideNavigation } from "@/components/side-navigation";
 import { useLocale } from "@/components/locale-provider";
+import { localizedPath } from "@/lib/locale-routing";
 
 export function SiteHeader() {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const pathname = usePathname();
   const [visible, setVisible] = useState(true);
   const [atTop, setAtTop] = useState(true);
@@ -30,7 +31,7 @@ export function SiteHeader() {
   return (
     <header className={`site-header${pathname === "/" ? " is-landing" : ""}${atTop ? " is-top" : ""}${visible ? " is-visible" : " is-hidden"}`}>
       <SideNavigation />
-      <Link className="wordmark" href="/" aria-label={t("home")}>
+      <Link className="wordmark" href={localizedPath("/", language.code)} aria-label={t("home")}>
         <Image src="/media/cortez_podpis-256.webp" alt="" width={64} height={64} unoptimized />
       </Link>
       <div className="header-tools"><ThemeToggle /><LanguageToggle /></div>

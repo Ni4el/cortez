@@ -29,6 +29,8 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_URL: bindings.text(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""),
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: bindings.text(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? ""),
       NEXT_PUBLIC_SUPABASE_ANON_KEY: bindings.text(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""),
+      NEXT_PUBLIC_SITE_URL: bindings.text(process.env.NEXT_PUBLIC_SITE_URL ?? ""),
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: bindings.text(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ""),
     },
   }),
 });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import seoContent from "@/i18n/seo.json";
 import { absoluteUrl, siteUrl } from "@/lib/site-url";
+import { defaultLocale, localizedPath, supportedLocales } from "@/lib/locale-routing";
 
 export type SeoPageKey = "home" | "about" | "catalogs" | "gallery" | "order" | "exhibitions" | "certification" | "catalog" | "artwork" | "room";
 
@@ -62,19 +63,26 @@ export function buildSeoMetadata(languageCode: string, page: SeoPageKey, options
   const imageSource = options.image ?? defaultPageImages[page] ?? "/media/hero.webp";
   const image = absoluteUrl(imageSource);
   const keywords = Array.from(new Set([...seo.keywords, ...(options.keywords ?? [])]));
-  const canonical = path ? absoluteUrl(path) : undefined;
+  const canonical = path ? absoluteUrl(localizedPath(path, languageCode)) : undefined;
+  const languageAlternates = path
+    ? Object.fromEntries([
+        ...supportedLocales.map((code) => [code, absoluteUrl(localizedPath(path, code))]),
+        ["x-default", absoluteUrl(localizedPath(path, defaultLocale))],
+      ])
+    : undefined;
 
   return {
     title: options.absoluteTitle ? { absolute: title } : title,
     description,
     keywords,
-    alternates: canonical ? { canonical } : undefined,
+    alternates: canonical ? { canonical, languages: languageAlternates } : undefined,
     openGraph: {
       title: fullTitle,
       description,
       url: canonical,
       siteName: seo.siteName,
       locale: seo.locale,
+      alternateLocale: supportedLocales.filter((code) => code !== languageCode).map((code) => getSeoLanguage(code).locale),
       type: options.type ?? (page === "artwork" ? "article" : "website"),
       images: [{ url: image, alt: title }],
     },

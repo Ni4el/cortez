@@ -28,6 +28,11 @@ Aplikacja korzysta z publicznych zmiennych Supabase:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` albo `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
+Opcjonalna konfiguracja SEO i analityki (szczegóły w `docs/seo-ga4.md`):
+
+- `NEXT_PUBLIC_SITE_URL` — domyślnie `https://cortez-malarz.pl`
+- `NEXT_PUBLIC_GA_MEASUREMENT_ID` — identyfikator GA4 `G-XXXXXXXXXX`; bez niego GA4 pozostaje wyłączone
+
 Podczas lokalnego developmentu wartości są czytane z `.env` / `.env.local`. Skrypty `predev:vinext` i `prebuild:vinext` zatrzymują uruchomienie, jeśli brakuje adresu Supabase albo obu kluczy. Przy deployu konfiguracja Workera przekazuje je jako publiczne bindings.
 
 ## Pierwszy deploy

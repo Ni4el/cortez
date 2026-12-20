@@ -5,6 +5,7 @@ import { getPublicRooms } from "@/lib/catalog.server";
 import { sectionVisibility } from "@/lib/site-sections";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
+import { localizedPath } from "@/lib/locale-routing";
 
 export const generateMetadata = () => getLocalizedMetadata("gallery", {
   path: "/galeria",
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function GalleryPage() {
   if (!sectionVisibility.gallery) notFound();
   const rooms = await getPublicRooms();
-  const { messages: m } = await getRequestPreferences();
+  const { messages: m, language } = await getRequestPreferences();
 
   return (
     <section className="content-section" aria-labelledby="gallery-title">
@@ -36,7 +37,7 @@ export default async function GalleryPage() {
                 <h2>{m[room.slug] ?? room.label ?? m.room}</h2>
                 {!room.isPublished ? <p>{m.roomPreparing}</p> : null}
               </div>
-              {room.isPublished ? <Link className="button" href={`/galeria/${room.slug}`} data-analytics="room_open">{m.enterRoom}</Link> : <span className="status status-private">{m.unavailable}</span>}
+              {room.isPublished ? <Link className="button" href={localizedPath(`/galeria/${room.slug}`, language.code)} data-analytics="room_open">{m.enterRoom}</Link> : <span className="status status-private">{m.unavailable}</span>}
             </div>
           </li>
         ))}

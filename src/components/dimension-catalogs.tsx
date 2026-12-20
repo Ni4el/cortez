@@ -9,6 +9,7 @@ import { LandingBackButton } from "@/components/landing-back-button";
 import { useLocale } from "@/components/locale-provider";
 import { formatPrice, type Artwork } from "@/lib/catalog";
 import { markCatalogEntry, track } from "@/lib/analytics";
+import { localizedPath } from "@/lib/locale-routing";
 import {
   packDimensionLayout,
   type DimensionArtwork,
@@ -26,7 +27,7 @@ const fallbackContainerWidth = 1180;
 
 export function DimensionCatalogs({ catalogs, activeSlug, initialView }: DimensionCatalogsProps) {
   const router = useRouter();
-  const { t, currency, currencies } = useLocale();
+  const { t, language, currency, currencies } = useLocale();
   const [openingSlug, setOpeningSlug] = useState<string | null>(null);
   const [view, setView] = useState<DimensionCatalogView>(initialView);
   const navigationTimer = useRef<number | null>(null);
@@ -106,7 +107,7 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
       );
     } catch {}
 
-    const href = `/dziela/${artwork.slug}`;
+    const href = localizedPath(`/dziela/${artwork.slug}`, language.code);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) {
       router.push(href);
@@ -137,7 +138,7 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
 
   const backParams = new URLSearchParams();
   if (view === "wall") backParams.set("widok", "wall");
-  const backHref = backParams.size ? `/katalogi?${backParams.toString()}` : "/katalogi";
+  const backHref = localizedPath(backParams.size ? `/katalogi?${backParams.toString()}` : "/katalogi", language.code);
 
   function backToCatalogList(event: React.MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -210,7 +211,7 @@ function CatalogPicker({
   catalogs: DimensionCatalog[];
   view: DimensionCatalogView;
 }) {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const viewSuffix = view === "wall" ? "&widok=wall" : "";
 
   return (
@@ -228,7 +229,7 @@ function CatalogPicker({
         {catalogs.map((catalog) => (
           <Link
             key={catalog.slug}
-            href={`/katalogi?katalog=${catalog.slug}${viewSuffix}`}
+            href={localizedPath(`/katalogi?katalog=${catalog.slug}${viewSuffix}`, language.code)}
             className="dziela-v2-catalog-card"
             onClick={() => {
               try {
@@ -274,6 +275,7 @@ function PackedGallery({
   onOpenArtwork: (event: React.MouseEvent<HTMLAnchorElement>, artwork: Artwork) => void;
   getValueLabel: (artwork: Artwork) => { text: string; isStatus: boolean } | null;
 }) {
+  const { language } = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -314,7 +316,7 @@ function PackedGallery({
           return (
             <Link
               key={item.artwork.id}
-              href={`/dziela/${item.artwork.slug}`}
+              href={localizedPath(`/dziela/${item.artwork.slug}`, language.code)}
               id={`artwork-${item.artwork.slug}`}
               className={`dziela-v2-tile${hasCaption ? " has-caption" : ""}${isOpening ? " is-opening" : ""}`}
               style={{
@@ -358,6 +360,7 @@ function WallGallery({
   onOpenArtwork: (event: React.MouseEvent<HTMLAnchorElement>, artwork: Artwork) => void;
   getValueLabel: (artwork: Artwork) => { text: string; isStatus: boolean } | null;
 }) {
+  const { language } = useLocale();
   return (
     <div className={`dziela-v2-gallery dziela-v2-wall${openingSlug ? " is-leaving" : ""}`}>
       {items.map((item, index) => {
@@ -366,7 +369,7 @@ function WallGallery({
         return (
           <Link
             key={item.artwork.id}
-            href={`/dziela/${item.artwork.slug}`}
+            href={localizedPath(`/dziela/${item.artwork.slug}`, language.code)}
             id={`artwork-${item.artwork.slug}`}
             className={`dziela-v2-wall-item${isOpening ? " is-opening" : ""}`}
             onClick={(event) => onOpenArtwork(event, item.artwork)}

@@ -4,6 +4,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { languages, translate, type Currency, type Language } from "@/lib/i18n";
 import { getDefaultCurrency } from "@/lib/locale-values";
+import { localizedPath, stripLocalePrefix } from "@/lib/locale-routing";
 import { track } from "@/lib/analytics";
 
 type LocaleContextValue = {
@@ -32,7 +33,10 @@ export function LocaleProvider({ children, language, currency, currencies, defau
     const fallback = getDefaultCurrency(selected, currencies, defaults);
     setCookie("language", selected.code);
     if (fallback) setCookie("currency", fallback);
-    router.refresh();
+    const currentPath = typeof window !== "undefined" ? window.location.pathname : "/";
+    const nextPath = localizedPath(stripLocalePrefix(currentPath), selected.code);
+    const suffix = typeof window !== "undefined" ? `${window.location.search}${window.location.hash}` : "";
+    router.push(`${nextPath}${suffix}`);
   }
   function selectCurrency(code: string) {
     if (!currencies.some((item) => item.code === code)) return;

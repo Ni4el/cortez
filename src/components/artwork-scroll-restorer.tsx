@@ -2,17 +2,19 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { stripLocalePrefix } from "@/lib/locale-routing";
 
 export function ArtworkScrollRestorer() {
   const pathname = usePathname();
   const isRestoring = useRef(false);
 
   useEffect(() => {
-    if (pathname !== "/dziela" && !/^\/dziela\/[^/]+\/?$/.test(pathname)) {
+    const routePath = stripLocalePrefix(pathname);
+    if (routePath !== "/dziela" && !/^\/dziela\/[^/]+\/?$/.test(routePath)) {
       try { sessionStorage.removeItem("artwork_catalog_filters"); } catch {}
       if ("scrollRestoration" in window.history) window.history.scrollRestoration = "auto";
     }
-    if (pathname !== "/") {
+    if (routePath !== "/") {
       return;
     }
 

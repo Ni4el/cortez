@@ -10,6 +10,7 @@ import { ConsentProvider } from "@/components/consent-provider";
 import { JsonLd } from "@/components/json-ld";
 import { getRequestPreferences } from "@/lib/i18n.server";
 import { getSeoLanguage } from "@/lib/seo";
+import { localizedPath } from "@/lib/locale-routing";
 import { absoluteUrl, siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -19,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { language } = await getRequestPreferences();
   const seo = getSeoLanguage(language.code);
   const heroImage = absoluteUrl("/media/hero.webp");
+  const homeUrl = absoluteUrl(localizedPath("/", language.code));
   return {
     metadataBase: new URL(siteUrl),
     title: { default: seo.defaultTitle, template: `%s | ${seo.titleSuffix}` },
@@ -39,12 +41,12 @@ export async function generateMetadata(): Promise<Metadata> {
         "max-video-preview": -1,
       },
     },
-    alternates: { canonical: absoluteUrl("/") },
+    alternates: { canonical: homeUrl },
     openGraph: {
       type: "website",
       title: seo.defaultTitle,
       description: seo.defaultDescription,
-      url: absoluteUrl("/"),
+      url: homeUrl,
       siteName: seo.siteName,
       locale: seo.locale,
       images: [{ url: heroImage, alt: seo.siteName }],
@@ -71,13 +73,14 @@ const themeInitScript = `(function(){try{var t=localStorage.getItem("cortez-them
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const preferences = await getRequestPreferences();
   const seo = getSeoLanguage(preferences.language.code);
+  const homeUrl = absoluteUrl(localizedPath("/", preferences.language.code));
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "WebSite",
         "@id": `${siteUrl}/#website`,
-        url: absoluteUrl("/"),
+        url: homeUrl,
         name: seo.siteName,
         inLanguage: seo.inLanguage,
         publisher: { "@id": `${siteUrl}/#artist` },
@@ -89,7 +92,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         alternateName: ["Zbigniew Cortez Zając", "Cortez"],
         jobTitle: seo.personJobTitle,
         description: seo.defaultDescription,
-        url: absoluteUrl("/"),
+        url: homeUrl,
         image: absoluteUrl("/media/zbigniew_cortez_zajac.webp"),
         sameAs: [
           "https://www.facebook.com/cortezmalarzpl/",

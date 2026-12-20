@@ -2,15 +2,17 @@ import Link from "next/link";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { orderConfig } from "@/lib/order-config";
 import type { LegalDocument, LegalUi } from "@/lib/legal";
+import { localizedPath } from "@/lib/locale-routing";
 
 type LegalDocumentPageProps = {
   document: LegalDocument;
   ui: LegalUi;
   eyebrow: string;
+  locale: string;
   pending?: boolean;
 };
 
-export function LegalDocumentPage({ document, ui, eyebrow, pending = false }: LegalDocumentPageProps) {
+export function LegalDocumentPage({ document, ui, eyebrow, locale, pending = false }: LegalDocumentPageProps) {
   const replaceTokens = (value: string) => value
     .replaceAll("{{email}}", orderConfig.galleryEmail)
     .replaceAll("{{sellerName}}", orderConfig.seller.name)
@@ -43,7 +45,7 @@ export function LegalDocumentPage({ document, ui, eyebrow, pending = false }: Le
           </section>
         ))}
       </div>
-      <Link className="text-link legal-back" href="/zamow">{ui.back}</Link>
+      <Link className="text-link legal-back" href={localizedPath("/zamow", locale)}>{ui.back}</Link>
     </article>
   );
 }

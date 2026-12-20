@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLocale } from "@/components/locale-provider";
+import { localizedPath } from "@/lib/locale-routing";
 import { sectionVisibility } from "@/lib/site-sections";
 
 const links = [
@@ -18,7 +19,7 @@ const links = [
 ] as const;
 
 export function SideNavigation() {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -36,13 +37,13 @@ export function SideNavigation() {
       {open ? <div className="side-nav-backdrop" onClick={() => setOpen(false)} /> : null}
       <aside className={`side-nav-panel${open ? " is-open" : ""}`} aria-label={t("mainMenu")} aria-hidden={!open}>
         <div className="side-nav-heading">
-          <Link className="side-nav-wordmark" href="/" aria-label={t("home")} onClick={() => setOpen(false)}>
+          <Link className="side-nav-wordmark" href={localizedPath("/", language.code)} aria-label={t("home")} onClick={() => setOpen(false)}>
             <Image src="/media/cortez_podpis-256.webp" alt="" width={64} height={64} unoptimized />
           </Link>
           <button type="button" data-analytics="nav_close" aria-label={t("closeNav")} onClick={() => setOpen(false)}>×</button>
         </div>
         <nav>
-          {links.map(([href, label]) => <Link key={href} href={href} data-analytics={`nav_${label}`} onClick={() => setOpen(false)}>{t(label)}</Link>)}
+          {links.map(([href, label]) => <Link key={href} href={localizedPath(href, language.code)} data-analytics={`nav_${label}`} onClick={() => setOpen(false)}>{t(label)}</Link>)}
         </nav>
       </aside>
     </>

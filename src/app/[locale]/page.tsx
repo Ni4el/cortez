@@ -11,6 +11,7 @@ import { sectionVisibility } from "@/lib/site-sections";
 import { PageNavigator } from "@/components/page-navigator";
 import { LandingLink } from "@/components/landing-link";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
+import { localizedPath } from "@/lib/locale-routing";
 import { orderConfig } from "@/lib/order-config";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export const generateMetadata = () => getLocalizedMetadata("home", {
 
 export default async function HomePage() {
   const artworks = await getPublicArtworks();
-  const { messages: m } = await getRequestPreferences();
+  const { messages: m, language } = await getRequestPreferences();
   const heroImage = "/media/hero.webp";
   const curated = await getLandingFeaturedArtworks(artworks);
   const featuredArtworks = (curated.length ? curated : sortArtworksBySizeDescending(artworks)).slice(0, 4);
@@ -78,7 +79,7 @@ export default async function HomePage() {
             <div className="artwork-grid">
               {featuredArtworks.slice(0, 3).map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} hideDetails />)}
               <div className="artwork-card discover-cell">
-                <Link className="button" href="/katalogi" data-analytics="home_catalog">{m.discover}</Link>
+                <Link className="button" href={localizedPath("/katalogi", language.code)} data-analytics="home_catalog">{m.discover}</Link>
               </div>
             </div>
           </LandingArtworkReveal>

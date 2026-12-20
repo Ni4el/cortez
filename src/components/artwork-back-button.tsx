@@ -4,11 +4,12 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLocale } from "@/components/locale-provider";
+import { localizedPath } from "@/lib/locale-routing";
 
 export function ArtworkBackButton() {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const router = useRouter();
-  const [returnUrl, setReturnUrl] = useState("/katalogi");
+  const [returnUrl, setReturnUrl] = useState(() => localizedPath("/katalogi", language.code));
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 import { useConsent } from "@/components/consent-provider";
 import { flushAnalytics, routeForPath, setAnalyticsConsentState, setAnalyticsContext, track, trackPageView, trackScrollDepth, trackUiClick } from "@/lib/analytics";
+import { setGa4Consent } from "@/lib/ga4";
 
 const scrollMarks = [25, 50, 75, 90];
 
@@ -15,6 +16,7 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setAnalyticsConsentState(analyticsConsent);
+    setGa4Consent(analyticsConsent === "granted");
   }, [analyticsConsent]);
 
   useEffect(() => {
