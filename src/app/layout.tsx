@@ -74,6 +74,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const preferences = await getRequestPreferences();
   const seo = getSeoLanguage(preferences.language.code);
   const homeUrl = absoluteUrl(localizedPath("/", preferences.language.code));
+  const artistImageUrl = absoluteUrl("/media/zbigniew_cortez_zajac.webp");
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -82,6 +83,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         "@id": `${siteUrl}/#website`,
         url: homeUrl,
         name: seo.siteName,
+        description: seo.defaultDescription,
         inLanguage: seo.inLanguage,
         publisher: { "@id": `${siteUrl}/#artist` },
       },
@@ -93,7 +95,18 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         jobTitle: seo.personJobTitle,
         description: seo.defaultDescription,
         url: homeUrl,
-        image: absoluteUrl("/media/zbigniew_cortez_zajac.webp"),
+        image: {
+          "@type": "ImageObject",
+          "@id": `${siteUrl}/#artist-image`,
+          url: artistImageUrl,
+          contentUrl: artistImageUrl,
+          width: 1200,
+          height: 800,
+          caption: seo.artistImageAlt,
+        },
+        birthPlace: { "@type": "Place", name: "Katowice, Polska" },
+        nationality: { "@type": "Country", name: "Polska" },
+        knowsAbout: seo.knowsAbout,
         sameAs: [
           "https://www.facebook.com/cortezmalarzpl/",
           "https://www.instagram.com/cortez.malarz/",
@@ -109,7 +122,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body>
         <JsonLd data={structuredData} />
-        <LocaleProvider {...preferences}>
+        <LocaleProvider language={preferences.language} currency={preferences.currency} currencies={preferences.currencies} defaults={preferences.defaults}>
         <ConsentProvider>
         <AnalyticsProvider>
         <a className="skip-link" href="#main-content">{preferences.messages.skip}</a>

@@ -5,12 +5,10 @@ import { ArtworkViewTracker } from "@/components/artwork-view-tracker";
 import { ArtworkImageViewer } from "@/components/artwork-image-viewer";
 import { ArtworkBackButton } from "@/components/artwork-back-button";
 import { JsonLd } from "@/components/json-ld";
+import { buildArtworkStructuredData } from "@/lib/artwork-schema";
 import { formatPrice } from "@/lib/catalog";
 import { getPublicArtwork } from "@/lib/catalog.server";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
-import { getSeoLanguage } from "@/lib/seo";
-import { localizedPath } from "@/lib/locale-routing";
-import { absoluteUrl, siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -41,40 +39,25 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
   const currencyFormat = currencies.find((item) => item.code === currency);
   const displayImage = artwork.highResolutionView ?? artwork.thumbnail ?? artwork.wallView;
   const galleryImages = artwork.images.length ? artwork.images : displayImage ? [displayImage] : [];
-  const seo = getSeoLanguage(language.code);
-  const pageUrl = absoluteUrl(localizedPath(`/dziela/${artwork.slug}`, language.code));
-  const offer = typeof artwork.price === "number" ? {
-    "@type": "Offer",
-    price: artwork.price,
-    priceCurrency: currency,
-    availability: artwork.availability === "available"
-      ? "https://schema.org/InStock"
-      : artwork.availability === "reserved"
-        ? "https://schema.org/PreOrder"
-        : "https://schema.org/OutOfStock",
-    url: pageUrl,
-    seller: { "@id": `${siteUrl}/#artist` },
-  } : undefined;
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "VisualArtwork",
-    "@id": `${pageUrl}#artwork`,
-    name: artwork.title,
-    description: artwork.description || seo.pages.artwork.description.replace("{title}", artwork.title),
-    url: pageUrl,
-    mainEntityOfPage: pageUrl,
-    image: galleryImages.map((image) => image.src),
-    creator: { "@id": `${siteUrl}/#artist` },
-    dateCreated: artwork.year,
-    artform: seo.artForm,
+  const artworkSchema = buildArtworkStructuredData(artwork, {
+    languageCode: language.code,
+    currency,
     artMedium: artwork.method ? (m[artwork.method] ?? artwork.method) : undefined,
-    keywords: artwork.tags.length ? artwork.tags.map((tag) => tag.name).join(", ") : undefined,
-    offers: offer,
-  };
+  });
+  const structuredData = artworkSchema
+    ? {
+        "@context": "https://schema.org",
+        "@graph": [
+          artworkSchema.artwork,
+          ...(artworkSchema.product ? [artworkSchema.product] : []),
+          ...(artworkSchema.offer ? [artworkSchema.offer] : []),
+        ],
+      }
+    : null;
 
   return (
     <article className="artwork-page">
-      <JsonLd data={structuredData} />
+      {structuredData ? <JsonLd data={structuredData} /> : null}
       <ArtworkViewTracker slug={artwork.slug} />
       <div className="about-header">
         <ArtworkBackButton />

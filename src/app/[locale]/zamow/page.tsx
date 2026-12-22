@@ -66,6 +66,7 @@ export default async function OrderPage() {
                 <h2>{section.title}</h2>
                 {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                 {index === 0 ? <Link className="button order-section-cta" href={localizedPath("/#kontakt", language.code)}>{m.contact}</Link> : null}
+                {index === 2 ? <Link className="button order-section-cta" href={localizedPath("/obrazy-w-ramie", language.code)}>{m.framedCta}</Link> : null}
               </div>
             </section>
           );

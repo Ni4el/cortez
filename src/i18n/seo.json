@@ -6,14 +6,18 @@
     "inLanguage": "pl-PL",
     "personJobTitle": "Artysta malarz",
     "artForm": "Malarstwo olejne",
-    "defaultTitle": "Zbigniew „Cortez” Zając – malarstwo olejne, obrazy na sprzedaż",
-    "defaultDescription": "Zbigniew „Cortez” Zając – polski malarz, autor obrazów olejnych: scen historycznych, portretów, pejzaży i martwej natury. Oryginalne dzieła, katalog online i zamówienia indywidualne.",
-    "keywords": ["Zbigniew Cortez Zając", "Cortez malarz", "malarstwo olejne", "obrazy olejne", "malarz Katowice", "obrazy na sprzedaż", "portrety", "pejzaże", "martwa natura"],
+    "defaultTitle": "Zbigniew „Cortez” Zając – oryginalne obrazy olejne, malarstwo realistyczne",
+    "defaultDescription": "Oryginalne obrazy olejne, realistyczne kompozycje i autorska twórczość inspirowana klasycznym malarstwem. Poznaj dzieła Zbigniewa Corteza Zająca i odkryj obrazy dostępne do zakupu.",
+    "keywords": ["Zbigniew Cortez Zając", "Cortez malarz", "malarstwo olejne", "obrazy olejne", "oryginalne obrazy olejne", "malarstwo realistyczne", "malarz Katowice", "obrazy na sprzedaż", "obrazy do kupienia", "portrety", "pejzaże", "martwa natura", "zamów obraz"],
     "artworkImageAlt": "{title} – obraz olejny Zbigniewa Corteza Zająca",
+    "artistImageAlt": "Zbigniew Cortez Zając – malarz i autor obrazów olejnych",
+    "galleryImageAlt": "Wejście do wirtualnej galerii obrazów Zbigniewa Corteza Zająca",
+    "certificateImageAlt": "Certyfikat autentyczności obrazu wydawany przez Corteza",
+    "knowsAbout": ["malarstwo olejne", "malarstwo realistyczne", "portret", "pejzaż", "martwa natura", "malarstwo historyczne"],
     "pages": {
       "home": {
-        "title": "Zbigniew „Cortez” Zając – malarstwo olejne, obrazy na sprzedaż",
-        "description": "Odkryj malarstwo olejne Zbigniewa „Corteza” Zająca: sceny historyczne, portrety, pejzaże i martwą naturę. Zobacz katalog oryginalnych dzieł i zamów obraz."
+        "title": "Zbigniew „Cortez” Zając – oryginalne obrazy olejne, malarstwo realistyczne",
+        "description": "Oryginalne obrazy olejne, realistyczne kompozycje i autorska twórczość inspirowana klasycznym malarstwem. Poznaj dzieła Zbigniewa Corteza Zająca i odkryj obrazy dostępne do zakupu."
       },
       "about": {
         "title": "O artyście",
@@ -50,6 +54,10 @@
       "room": {
         "title": "{name} – galeria wirtualna",
         "description": "Wirtualna galeria obrazów Zbigniewa „Corteza” Zająca – {name}. Zobacz dzieła w aranżacji przestrzeni wystawienniczej."
+      },
+      "framed": {
+        "title": "Propozycje obrazów w ramie",
+        "description": "Zobacz, jak oryginalne obrazy olejne Zbigniewa Corteza Zająca prezentują się w eleganckich ramach. Odkryj propozycje oprawy dopasowane do charakteru dzieł."
       }
     }
   },
@@ -60,14 +68,18 @@
     "inLanguage": "en-US",
     "personJobTitle": "Painter",
     "artForm": "Oil painting",
-    "defaultTitle": "Zbigniew “Cortez” Zając – oil paintings for sale",
-    "defaultDescription": "Zbigniew “Cortez” Zając – Polish painter creating oil paintings: historical scenes, portraits, landscapes and still lifes. Original artworks, online catalogue and commissions.",
-    "keywords": ["Zbigniew Cortez Zając", "Cortez painter", "oil painting", "oil paintings for sale", "Polish painter", "portraits", "landscapes", "still life"],
+    "defaultTitle": "Zbigniew “Cortez” Zając – original oil paintings, realist art",
+    "defaultDescription": "Original oil paintings, realistic compositions and original work inspired by classical painting. Discover the works of Zbigniew Cortez Zając and paintings available for purchase.",
+    "keywords": ["Zbigniew Cortez Zając", "Cortez painter", "oil painting", "oil paintings for sale", "original oil paintings", "realist painting", "Polish painter", "paintings for sale", "portraits", "landscapes", "still life", "commission a painting"],
     "artworkImageAlt": "{title} – oil painting by Zbigniew Cortez Zając",
+    "artistImageAlt": "Zbigniew Cortez Zając – painter and author of oil paintings",
+    "galleryImageAlt": "Entrance to the virtual gallery of paintings by Zbigniew Cortez Zając",
+    "certificateImageAlt": "Certificate of authenticity issued by Cortez",
+    "knowsAbout": ["oil painting", "realist painting", "portrait", "landscape", "still life", "history painting"],
     "pages": {
       "home": {
-        "title": "Zbigniew “Cortez” Zając – oil paintings for sale",
-        "description": "Discover the oil paintings of Zbigniew “Cortez” Zając: historical scenes, portraits, landscapes and still lifes. Browse original works and commission a painting."
+        "title": "Zbigniew “Cortez” Zając – original oil paintings, realist art",
+        "description": "Original oil paintings, realistic compositions and original work inspired by classical painting. Discover the works of Zbigniew Cortez Zając and paintings available for purchase."
       },
       "about": {
         "title": "About the artist",
@@ -104,6 +116,10 @@
       "room": {
         "title": "{name} – virtual gallery",
         "description": "Virtual gallery of paintings by Zbigniew “Cortez” Zając – {name}. See the artworks arranged in an exhibition space."
+      },
+      "framed": {
+        "title": "Framed painting proposals",
+        "description": "See how the original oil paintings of Zbigniew Cortez Zając look in elegant frames. Discover framing suggestions matched to the character of each work."
       }
     }
   },
@@ -114,14 +130,18 @@
     "inLanguage": "de-DE",
     "personJobTitle": "Maler",
     "artForm": "Ölmalerei",
-    "defaultTitle": "Zbigniew „Cortez“ Zając – Ölmalerei, Gemälde zum Kauf",
-    "defaultDescription": "Zbigniew „Cortez“ Zając – polnischer Maler mit Ölgemälden: historische Szenen, Porträts, Landschaften und Stillleben. Originalwerke, Online-Katalog und Auftragsarbeiten.",
-    "keywords": ["Zbigniew Cortez Zając", "Cortez Maler", "Ölmalerei", "Ölgemälde kaufen", "Maler Katowice", "Porträts", "Landschaften", "Stillleben"],
+    "defaultTitle": "Zbigniew „Cortez“ Zając – originale Ölgemälde, realistische Malerei",
+    "defaultDescription": "Originale Ölgemälde, realistische Kompositionen und eigenständige Werke, inspiriert von der klassischen Malerei. Entdecken Sie die Werke von Zbigniew Cortez Zając und Gemälde zum Kauf.",
+    "keywords": ["Zbigniew Cortez Zając", "Cortez Maler", "Ölmalerei", "Ölgemälde kaufen", "originale Ölgemälde", "realistische Malerei", "Gemälde zum Kauf", "Maler Katowice", "Porträts", "Landschaften", "Stillleben", "Auftragsmalerei"],
     "artworkImageAlt": "{title} – Ölgemälde von Zbigniew Cortez Zając",
+    "artistImageAlt": "Zbigniew Cortez Zając – Maler und Autor von Ölgemälden",
+    "galleryImageAlt": "Eingang zur virtuellen Galerie mit Gemälden von Zbigniew Cortez Zając",
+    "certificateImageAlt": "Echtheitszertifikat von Cortez",
+    "knowsAbout": ["Ölmalerei", "realistische Malerei", "Porträt", "Landschaft", "Stillleben", "Historienmalerei"],
     "pages": {
       "home": {
-        "title": "Zbigniew „Cortez“ Zając – Ölmalerei, Gemälde zum Kauf",
-        "description": "Entdecken Sie die Ölgemälde von Zbigniew „Cortez“ Zając: historische Szenen, Porträts, Landschaften und Stillleben. Originalwerke ansehen und ein Gemälde beauftragen."
+        "title": "Zbigniew „Cortez“ Zając – originale Ölgemälde, realistische Malerei",
+        "description": "Originale Ölgemälde, realistische Kompositionen und eigenständige Werke, inspiriert von der klassischen Malerei. Entdecken Sie die Werke von Zbigniew Cortez Zając und Gemälde zum Kauf."
       },
       "about": {
         "title": "Über den Künstler",
@@ -158,6 +178,10 @@
       "room": {
         "title": "{name} – virtuelle Galerie",
         "description": "Virtuelle Galerie mit Gemälden von Zbigniew „Cortez“ Zając – {name}. Werke in einer Ausstellungsinszenierung entdecken."
+      },
+      "framed": {
+        "title": "Vorschläge für gerahmte Gemälde",
+        "description": "Sehen Sie, wie die originalen Ölgemälde von Zbigniew Cortez Zając in eleganten Rahmen wirken. Entdecken Sie Rahmungsvorschläge, die zum Charakter der Werke passen."
       }
     }
   },
@@ -168,14 +192,18 @@
     "inLanguage": "fr-FR",
     "personJobTitle": "Artiste peintre",
     "artForm": "Peinture à l’huile",
-    "defaultTitle": "Zbigniew « Cortez » Zając – peinture à l’huile, tableaux à vendre",
-    "defaultDescription": "Zbigniew « Cortez » Zając – peintre polonais créant des huiles sur toile : scènes historiques, portraits, paysages et natures mortes. Œuvres originales, catalogue en ligne et commandes.",
-    "keywords": ["Zbigniew Cortez Zając", "Cortez peintre", "peinture à l’huile", "tableaux à vendre", "peintre polonais", "portraits", "paysages", "nature morte"],
+    "defaultTitle": "Zbigniew « Cortez » Zając – peintures à l’huile originales, art réaliste",
+    "defaultDescription": "Peintures à l’huile originales, compositions réalistes et création personnelle inspirée de la peinture classique. Découvrez les œuvres de Zbigniew Cortez Zając et les tableaux disponibles à l’achat.",
+    "keywords": ["Zbigniew Cortez Zając", "Cortez peintre", "peinture à l’huile", "peintures à l’huile originales", "art réaliste", "tableaux à vendre", "tableaux disponibles à l’achat", "peintre polonais", "portraits", "paysages", "nature morte", "commander un tableau"],
     "artworkImageAlt": "{title} – peinture à l’huile de Zbigniew Cortez Zając",
+    "artistImageAlt": "Zbigniew Cortez Zając – peintre et auteur de peintures à l’huile",
+    "galleryImageAlt": "Entrée de la galerie virtuelle des peintures de Zbigniew Cortez Zając",
+    "certificateImageAlt": "Certificat d’authenticité délivré par Cortez",
+    "knowsAbout": ["peinture à l’huile", "art réaliste", "portrait", "paysage", "nature morte", "peinture d’histoire"],
     "pages": {
       "home": {
-        "title": "Zbigniew « Cortez » Zając – peinture à l’huile, tableaux à vendre",
-        "description": "Découvrez les peintures à l’huile de Zbigniew « Cortez » Zając : scènes historiques, portraits, paysages et natures mortes. Consultez les œuvres et commandez un tableau."
+        "title": "Zbigniew « Cortez » Zając – peintures à l’huile originales, art réaliste",
+        "description": "Peintures à l’huile originales, compositions réalistes et création personnelle inspirée de la peinture classique. Découvrez les œuvres de Zbigniew Cortez Zając et les tableaux disponibles à l’achat."
       },
       "about": {
         "title": "À propos de l’artiste",
@@ -212,6 +240,10 @@
       "room": {
         "title": "{name} – galerie virtuelle",
         "description": "Galerie virtuelle des tableaux de Zbigniew « Cortez » Zając – {name}. Découvrez les œuvres mises en scène dans un espace d’exposition."
+      },
+      "framed": {
+        "title": "Propositions de tableaux encadrés",
+        "description": "Découvrez comment les peintures à l'huile originales de Zbigniew Cortez Zając se présentent dans des cadres élégants. Explorez des propositions d'encadrement adaptées au caractère des œuvres."
       }
     }
   }

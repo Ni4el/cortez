@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { DimensionCatalogs } from "@/components/dimension-catalogs";
 import { getPublicArtworks, getPublicCatalogTags } from "@/lib/catalog.server";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
@@ -24,13 +25,20 @@ function findRequestedCatalog(catalogs: KatalogiCatalog[], requestedCatalog: str
   ));
 }
 
-export async function generateMetadata({ searchParams }: KatalogiPageProps): Promise<Metadata> {
+const loadKatalogiCatalogs = cache(async () => {
   const [{ messages, language }, artworks] = await Promise.all([
     getRequestPreferences(),
     getPublicArtworks(),
   ]);
   const catalogTags = await getPublicCatalogTags(language.code);
-  const catalogs = buildDimensionCatalogs(artworks, catalogTags, messages.catalog);
+  return {
+    language,
+    catalogs: buildDimensionCatalogs(artworks, catalogTags, messages.catalog),
+  };
+});
+
+export async function generateMetadata({ searchParams }: KatalogiPageProps): Promise<Metadata> {
+  const { catalogs } = await loadKatalogiCatalogs();
   const params = await searchParams;
   const activeCatalog = findRequestedCatalog(catalogs, typeof params?.katalog === "string" ? params.katalog : undefined);
   if (activeCatalog) {
@@ -45,12 +53,7 @@ export async function generateMetadata({ searchParams }: KatalogiPageProps): Pro
 }
 
 export default async function KatalogiPage({ searchParams }: KatalogiPageProps) {
-  const [{ messages, language }, artworks] = await Promise.all([
-    getRequestPreferences(),
-    getPublicArtworks(),
-  ]);
-  const catalogTags = await getPublicCatalogTags(language.code);
-  const catalogs = buildDimensionCatalogs(artworks, catalogTags, messages.catalog);
+  const { catalogs } = await loadKatalogiCatalogs();
   const params = await searchParams;
   const activeCatalog = findRequestedCatalog(catalogs, typeof params?.katalog === "string" ? params.katalog : undefined);
   const activeSlug = activeCatalog?.slug ?? null;

@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   if (sectionVisibility.order) {
     entries.push(...localizedEntries("/zamow", { changeFrequency: "monthly", priority: 0.8 }));
+    entries.push(...localizedEntries("/obrazy-w-ramie", { changeFrequency: "monthly", priority: 0.6 }));
   }
   if (sectionVisibility.exhibitions) {
     entries.push(...localizedEntries("/wystawy", { changeFrequency: "weekly", priority: 0.7 }));

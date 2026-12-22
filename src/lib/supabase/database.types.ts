@@ -83,6 +83,12 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["landing_featured_artworks"]["Insert"]>;
         Relationships: [];
       };
+      framed_gallery_artworks: {
+        Row: { artwork_id: string; sort_order: number; created_at: string };
+        Insert: { artwork_id: string; sort_order?: number; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["framed_gallery_artworks"]["Insert"]>;
+        Relationships: [];
+      };
       artwork_external_sources: {
         Row: { id: string; artwork_id: string; source: string; external_product_id: string | null; external_url: string | null; last_seen_at: string | null; last_synced_at: string | null; sync_enabled: boolean; created_at: string; updated_at: string };
         Insert: { id?: string; artwork_id: string; source: string; external_product_id?: string | null; external_url?: string | null; sync_enabled?: boolean };

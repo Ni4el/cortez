@@ -7,6 +7,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { AdminCurrencySettings, AdminTranslations } from "@/components/admin-localization";
 import { AdminAhg36 } from "@/components/admin-ahg36";
 import { AdminLandingFeatured } from "@/components/admin-landing";
+import { AdminFramedGallery } from "@/components/admin-framed-gallery";
 import { AdminPublishQueue } from "@/components/admin-publish-queue";
 import { AdminRoomHotspotEditor } from "@/components/admin-room-hotspot-editor";
 import { AdminAnalytics } from "@/components/admin-analytics";
@@ -42,7 +43,7 @@ type Reservation = {
   currency_code: string | null;
   artworks?: { title: string | null; size: string | null; slug: string | null } | { title: string | null; size: string | null; slug: string | null }[] | null;
 };
-type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "orders" | "landing" | "publish" | "currencies" | "ahg36" | "analytics" | "catalogs";
+type Section = "photos" | "tags" | "authors" | "gallery" | "exhibitions" | "orders" | "landing" | "framed" | "publish" | "currencies" | "ahg36" | "analytics" | "catalogs";
 
 const artworkSections: { id: Section; label: string }[] = [
   { id: "photos", label: "Lista" },
@@ -50,6 +51,7 @@ const artworkSections: { id: Section; label: string }[] = [
   { id: "tags", label: "Tagi" },
   { id: "authors", label: "Autorzy" },
   { id: "landing", label: "Dzieła na start" },
+  { id: "framed", label: "Propozycje obrazów w ramie" },
   { id: "publish", label: "Kolejka publikacji" },
 ];
 
@@ -1588,6 +1590,7 @@ export default function AdminPage() {
     {section === "analytics" && <AdminAnalytics />}
     {section === "catalogs" && <AdminCatalogs tags={tags} artworks={adminCatalogArtworks} artworkTags={artworkTags} catalogConfigs={catalogConfigs} catalogWorks={catalogWorks} onSaved={verifyAndLoad} onClearMessages={clearMessages} onNotice={setNotice} onError={setError} />}
     {section === "landing" && <AdminLandingFeatured artworks={artworks} />}
+    {section === "framed" && <AdminFramedGallery artworks={adminCatalogArtworks} />}
     {section === "publish" && <AdminPublishQueue artworks={artworks} />}
     {section === "currencies" && <AdminCurrencySettings onChange={() => { void verifyAndLoad(); }} />}
     {section === "ahg36" && <AdminAhg36 artworks={artworks.map((item) => ({ id: item.id, title: item.title, availability: typeof item.availability === "string" ? item.availability : null }))} prices={artworkPrices} onRefresh={verifyAndLoad} onOpenArtwork={(id) => { const artwork = artworks.find((item) => item.id === id); if (artwork) { setSection("photos"); editArtwork(artwork); } }} />}

@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Frame, LayoutGrid } from "lucide-react";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { useLocale } from "@/components/locale-provider";
+import { StorageThumbnail } from "@/components/storage-thumbnail";
 import { formatPrice, type Artwork } from "@/lib/catalog";
 import { markCatalogEntry, track } from "@/lib/analytics";
 import { localizedPath } from "@/lib/locale-routing";
@@ -240,12 +240,10 @@ function CatalogPicker({
             <span className="dziela-v2-catalog-preview" aria-hidden="true">
               {catalog.items.slice(0, 3).map((item, index) => (
                 <span key={item.artwork.id} className={`dziela-v2-catalog-preview-cell is-${index + 1}`}>
-                  <Image
+                  <StorageThumbnail
                     src={item.thumbnail.src}
                     alt=""
-                    fill
-                    sizes="(max-width: 700px) 45vw, 22vw"
-                    unoptimized
+                    sizes="(max-width: 760px) 45vw, (max-width: 1100px) 22vw, 14vw"
                   />
                 </span>
               ))}
@@ -326,13 +324,11 @@ function PackedGallery({
               onClick={(event) => onOpenArtwork(event, item.artwork)}
               aria-label={item.artwork.size ? `${item.artwork.title}, ${item.artwork.size}` : item.artwork.title}
             >
-              <Image
+              <StorageThumbnail
                 src={item.thumbnail.src}
                 alt={item.thumbnail.alt}
-                fill
                 sizes="(max-width: 700px) 45vw, 25vw"
-                loading={index < 8 ? "eager" : "lazy"}
-                unoptimized
+                loading={index < 4 ? "eager" : "lazy"}
               />
               <span className="dziela-v2-tile-caption">
                 <span className="dziela-v2-tile-title-row">
@@ -377,13 +373,11 @@ function WallGallery({
           >
             <span className="dziela-v2-wall-frame">
               <span className="dziela-v2-wall-image" style={{ aspectRatio: `${item.widthCm} / ${item.heightCm}` }}>
-                <Image
+                <StorageThumbnail
                   src={item.thumbnail.src}
                   alt={item.thumbnail.alt}
-                  fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1000px) 45vw, 30vw"
-                  loading={index < 6 ? "eager" : "lazy"}
-                  unoptimized
+                  loading={index < 4 ? "eager" : "lazy"}
                 />
               </span>
             </span>

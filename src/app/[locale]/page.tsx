@@ -4,7 +4,9 @@ import type { CSSProperties } from "react";
 import { ArtworkCard } from "@/components/artwork-card";
 import { ContactForm } from "@/components/contact-form";
 import { ContactSocialLinks } from "@/components/contact-social-links";
+import { JsonLd } from "@/components/json-ld";
 import { LandingArtworkReveal } from "@/components/landing-artwork-reveal";
+import { buildArtworkStructuredData } from "@/lib/artwork-schema";
 import { getLandingFeaturedArtworks, getPublicArtworks } from "@/lib/catalog.server";
 import { sortArtworksBySizeDescending } from "@/lib/catalog";
 import { sectionVisibility } from "@/lib/site-sections";
@@ -13,6 +15,8 @@ import { LandingLink } from "@/components/landing-link";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import { localizedPath } from "@/lib/locale-routing";
 import { orderConfig } from "@/lib/order-config";
+import { getSeoLanguage } from "@/lib/seo";
+import { absoluteUrl, siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -24,13 +28,57 @@ export const generateMetadata = () => getLocalizedMetadata("home", {
 
 export default async function HomePage() {
   const artworks = await getPublicArtworks();
-  const { messages: m, language } = await getRequestPreferences();
+  const { messages: m, language, currency } = await getRequestPreferences();
+  const seo = getSeoLanguage(language.code);
   const heroImage = "/media/hero.webp";
   const curated = await getLandingFeaturedArtworks(artworks);
   const featuredArtworks = (curated.length ? curated : sortArtworksBySizeDescending(artworks)).slice(0, 4);
+  const displayedArtworks = featuredArtworks.slice(0, 3);
+  const homeUrl = absoluteUrl(localizedPath("/", language.code));
+  const artworkSchemas = displayedArtworks
+    .map((artwork) => buildArtworkStructuredData(artwork, {
+      languageCode: language.code,
+      currency,
+      artMedium: artwork.method ? (m[artwork.method] ?? artwork.method) : undefined,
+    }))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const homeStructuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${homeUrl}#webpage`,
+        url: homeUrl,
+        name: seo.pages.home.title,
+        description: seo.pages.home.description,
+        inLanguage: seo.inLanguage,
+        isPartOf: { "@id": `${siteUrl}/#website` },
+        about: { "@id": `${siteUrl}/#artist` },
+        primaryImageOfPage: { "@type": "ImageObject", url: absoluteUrl(heroImage) },
+        ...(artworkSchemas.length ? { mainEntity: { "@id": `${homeUrl}#featured-artworks` } } : {}),
+      },
+      ...(artworkSchemas.length ? [{
+        "@type": "ItemList",
+        "@id": `${homeUrl}#featured-artworks`,
+        name: m.works,
+        numberOfItems: artworkSchemas.length,
+        itemListElement: artworkSchemas.map((item, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          item: { "@id": item.artwork["@id"] },
+        })),
+      }] : []),
+      ...artworkSchemas.flatMap((item) => [
+        item.artwork,
+        ...(item.product ? [item.product] : []),
+        ...(item.offer ? [item.offer] : []),
+      ]),
+    ],
+  };
 
   return (
     <div className="landing-page">
+      <JsonLd data={homeStructuredData} />
       <PageNavigator />
       <section
         className="hero landing-section has-main-artwork"
@@ -56,7 +104,7 @@ export default async function HomePage() {
         <div className="landing-about-image">
           <Image
             src="/media/wejscie_do_galerii2.webp"
-            alt={m.gallery}
+            alt={seo.galleryImageAlt}
             width={1536}
             height={1024}
             sizes="(max-width: 900px) 100vw, 50vw"
@@ -77,7 +125,7 @@ export default async function HomePage() {
         {featuredArtworks.length ? (
           <LandingArtworkReveal>
             <div className="artwork-grid">
-              {featuredArtworks.slice(0, 3).map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} hideDetails />)}
+              {displayedArtworks.map((artwork) => <ArtworkCard key={artwork.id} artwork={artwork} hideDetails />)}
               <div className="artwork-card discover-cell">
                 <Link className="button" href={localizedPath("/katalogi", language.code)} data-analytics="home_catalog">{m.discover}</Link>
               </div>
@@ -96,7 +144,7 @@ export default async function HomePage() {
         <div className="landing-about-image">
           <Image
             src="/media/zbigniew_cortez_zajac.webp"
-            alt="Zbigniew Cortez Zając"
+            alt={seo.artistImageAlt}
             width={1200}
             height={800}
             sizes="(max-width: 900px) 100vw, 50vw"
@@ -128,7 +176,7 @@ export default async function HomePage() {
         <div className="landing-about-image landing-order-image">
           <Image
             src="/media/order/autentycznosc.webp?v=20261208"
-            alt=""
+            alt={seo.certificateImageAlt}
             width={750}
             height={1000}
             sizes="(max-width: 900px) 100vw, 50vw"

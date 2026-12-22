@@ -183,9 +183,15 @@ export async function loadPublicCatalogTags(languageCode: string): Promise<Publi
   });
 }
 
+const getCachedPublicCatalogTags = unstable_cache(
+  (languageCode: string) => loadPublicCatalogTags(languageCode),
+  ["public-catalog-tags-v1"],
+  { revalidate: 60, tags: ["artworks", "catalog", "catalogs"] },
+);
+
 export async function getPublicCatalogTags(languageCode: string): Promise<PublicCatalogTag[]> {
-  // Catalogue selection is tiny and must reflect admin changes immediately.
-  return loadPublicCatalogTags(languageCode);
+  // Cached briefly; admin changes invalidate the "catalog" tag immediately.
+  return getCachedPublicCatalogTags(languageCode);
 }
 
 async function loadPublicRooms(): Promise<Room[]> {
@@ -283,6 +289,21 @@ export async function getPublicRooms(): Promise<Room[]> {
 
 export async function getPublicRoom(slug: string): Promise<Room | undefined> {
   return (await loadPublicRooms()).find((room) => room.slug === slug);
+}
+
+export async function getFramedGalleryArtworks(artworks?: Artwork[]): Promise<Artwork[]> {
+  const all = artworks ?? await getPublicArtworks();
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase
+    .from("framed_gallery_artworks")
+    .select("artwork_id,sort_order,created_at")
+    .order("sort_order")
+    .order("created_at");
+  if (error) return [];
+  const byId = new Map(all.map((artwork) => [artwork.id, artwork]));
+  return (data ?? [])
+    .map((row) => byId.get(row.artwork_id))
+    .filter((artwork): artwork is Artwork => Boolean(artwork && artwork.isPublished && artwork.title && artwork.thumbnail));
 }
 
 export async function getLandingFeaturedArtworks(artworks?: Artwork[]): Promise<Artwork[]> {

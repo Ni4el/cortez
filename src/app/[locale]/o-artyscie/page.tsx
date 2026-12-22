@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
+import { getSeoLanguage } from "@/lib/seo";
 import biographies from "@/i18n/biography.json";
 import aboutFacts from "@/i18n/about-facts.json";
 
@@ -16,6 +17,7 @@ type AboutFacts = {
 
 export default async function AboutPage() {
   const { messages: m, language } = await getRequestPreferences();
+  const seo = getSeoLanguage(language.code);
   const paragraphs = (biographies as Record<string, string[]>)[language.code] ?? biographies.pl;
   const facts = (aboutFacts as Record<string, AboutFacts>)[language.code] ?? aboutFacts.pl;
   return (
@@ -27,7 +29,7 @@ export default async function AboutPage() {
       <div className="about-layout">
         <div className="about-hero">
           <div className="about-hero-image">
-            <Image src="/media/zbigniew_cortez_zajac.webp" alt="Zbigniew Cortez Zając" width={1200} height={800} priority />
+            <Image src="/media/zbigniew_cortez_zajac.webp" alt={seo.artistImageAlt} width={1200} height={800} priority />
           </div>
           <div className="about-hero-content">
             <h1 id="about-title">Zbigniew<br />Cortez<br />Zając</h1>

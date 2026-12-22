@@ -3,7 +3,7 @@ import seoContent from "@/i18n/seo.json";
 import { absoluteUrl, siteUrl } from "@/lib/site-url";
 import { defaultLocale, localizedPath, supportedLocales } from "@/lib/locale-routing";
 
-export type SeoPageKey = "home" | "about" | "catalogs" | "gallery" | "order" | "exhibitions" | "certification" | "catalog" | "artwork" | "room";
+export type SeoPageKey = "home" | "about" | "catalogs" | "gallery" | "order" | "exhibitions" | "certification" | "catalog" | "artwork" | "room" | "framed";
 
 type SeoPageContent = {
   title: string;
@@ -21,6 +21,10 @@ type SeoLanguageContent = {
   defaultDescription: string;
   keywords: string[];
   artworkImageAlt: string;
+  artistImageAlt: string;
+  galleryImageAlt: string;
+  certificateImageAlt: string;
+  knowsAbout: string[];
   pages: Record<SeoPageKey, SeoPageContent>;
 };
 

@@ -91,7 +91,7 @@ Cloudflare automatycznie obsługuje SWR. Strony spersonalizowane przez cookies (
 
 Klucze cache zawierają język i walutę, więc polskie i angielskie treści oraz ceny w różnych walutach nie mieszają się ze sobą. Panel `/admin` pozostaje dynamiczny.
 
-Pliki statyczne z `/_next/static/` oraz katalog `/media/` są cache’owane przez Cloudflare bez wywoływania Workera. Obrazy lokalne przetwarzane przez `next/image` przechodzą przez `/_next/image` i Cloudflare Images. Obrazy z Supabase są serwowane jako oryginalne publiczne pliki (`unoptimized`), ponieważ Storage Image Transformations wymaga planu Pro. Logo jest wcześniej zmniejszone do 256 px i serwowane jako gotowy WebP.
+Pliki statyczne z `/_next/static/` oraz katalog `/media/` są cache’owane przez Cloudflare bez wywoływania Workera. Obrazy lokalne przetwarzane przez `next/image` przechodzą przez `/_next/image` i Cloudflare Images. Miniatury dzieł z Supabase na stronie `/katalogi` są serwowane przez trasę `/api/storage-image`, która pobiera zdjęcie z Supabase, skaluje je i konwertuje do AVIF/WebP przez binding Cloudflare Images (`IMAGES`) oraz wysyła z długim nagłówkiem `Cache-Control` (Supabase Storage sam ustawia `private, no-cache`). Pozostałe widoki Supabase (np. powiększenia) są serwowane jako oryginalne publiczne pliki (`unoptimized`), ponieważ Storage Image Transformations wymaga planu Pro. Logo jest wcześniej zmniejszone do 256 px i serwowane jako gotowy WebP.
 
 ## Limity darmowego planu
 
