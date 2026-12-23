@@ -1,10 +1,8 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { cookies, headers } from "next/headers";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { getLanguage, getMessages, languages, type Currency } from "@/lib/i18n";
-import { isSupportedLocale } from "@/lib/locale-routing";
-import { getSelectedCurrency, sortCurrencies } from "@/lib/locale-values";
+import { getDefaultCurrency, sortCurrencies } from "@/lib/locale-values";
 import { buildSeoMetadata, type SeoMetadataOptions, type SeoPageKey } from "@/lib/seo";
 
 const getCurrencySettings = unstable_cache(
@@ -33,17 +31,16 @@ const getCurrencySettings = unstable_cache(
   { revalidate: 3600, tags: ["currencies"] },
 );
 
-export const getRequestPreferences = cache(async () => {
-  const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
-  const headerLocale = requestHeaders.get("x-locale");
-  const language = getLanguage(isSupportedLocale(headerLocale) ? headerLocale : cookieStore.get("language")?.value);
+// Public pages are rendered and cached per URL and locale. They must not read
+// cookies or request headers here: the selected currency is applied client-side
+// so it never invalidates the whole cached HTML document.
+export const getRequestPreferences = cache(async (localeCode: string) => {
+  const language = getLanguage(localeCode);
   const { currencies, defaults } = await getCurrencySettings();
-  const requested = cookieStore.get("currency")?.value;
-  const currency = getSelectedCurrency(requested, language, currencies, defaults) ?? "PLN";
+  const currency = getDefaultCurrency(language, currencies, defaults) ?? "PLN";
   return { language, currency, currencies, defaults, messages: getMessages(language.code) };
 });
 
-export async function getLocalizedMetadata(page: SeoPageKey, options?: SeoMetadataOptions) {
-  const { language } = await getRequestPreferences();
-  return buildSeoMetadata(language.code, page, options);
+export async function getLocalizedMetadata(localeCode: string, page: SeoPageKey, options?: SeoMetadataOptions) {
+  return buildSeoMetadata(getLanguage(localeCode).code, page, options);
 }

@@ -8,15 +8,19 @@ import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 import { localizedPath } from "@/lib/locale-routing";
 import { sectionVisibility } from "@/lib/site-sections";
 
-export const dynamic = "force-dynamic";
+type LocalePageProps = { params: Promise<{ locale: string }> };
 
-export const generateMetadata = (): Promise<Metadata> => getLocalizedMetadata("framed", { path: "/obrazy-w-ramie" });
+export const generateMetadata = async ({ params }: LocalePageProps): Promise<Metadata> => {
+  const { locale } = await params;
+  return getLocalizedMetadata(locale, "framed", { path: "/obrazy-w-ramie" });
+};
 
-export default async function FramedArtworksPage() {
+export default async function FramedArtworksPage({ params }: LocalePageProps) {
+  const { locale } = await params;
   if (!sectionVisibility.order) notFound();
   const [{ messages: m, language }, artworks] = await Promise.all([
-    getRequestPreferences(),
-    getPublicArtworks(),
+    getRequestPreferences(locale),
+    getPublicArtworks(locale),
   ]);
   const framedArtworks = await getFramedGalleryArtworks(artworks);
 

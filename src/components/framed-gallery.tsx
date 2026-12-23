@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useLocale } from "@/components/locale-provider";
 import { StorageThumbnail } from "@/components/storage-thumbnail";
-import { formatPrice, type Artwork } from "@/lib/catalog";
+import { formatPrice, getArtworkPrice, type Artwork } from "@/lib/catalog";
 import { getArtworkDimensionsCm } from "@/lib/dimension-catalogs";
 import { localizedPath } from "@/lib/locale-routing";
 
@@ -51,8 +51,9 @@ export function FramedGallery({ artworks }: { artworks: Artwork[] }) {
     if (artwork.availability === "sold" || artwork.availability === "gifted") {
       return { text: t(artwork.availability), isStatus: true };
     }
-    if (typeof artwork.price === "number" && currencyFormat) {
-      return { text: formatPrice(artwork.price, currency, currencyFormat), isStatus: false };
+    const price = getArtworkPrice(artwork, currency);
+    if (typeof price === "number" && currencyFormat) {
+      return { text: formatPrice(price, currency, currencyFormat), isStatus: false };
     }
     if (artwork.availability !== "available") {
       return { text: t(artwork.availability), isStatus: true };

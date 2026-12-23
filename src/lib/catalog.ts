@@ -19,7 +19,9 @@ export type Artwork = {
   isMain: boolean;
   saleMode: SaleMode;
   price?: number;
+  prices?: Record<string, number>;
   createdAt?: string;
+  updatedAt?: string;
   order?: number;
   tags: ArtworkTag[];
   images: MediaAsset[];
@@ -108,6 +110,13 @@ export function formatPrice(price: number, currency: string, format: { format_lo
     return new Intl.NumberFormat(format.format_locale, options).format(price) + symbol;
   }
   return formatter.format(price);
+}
+
+export function getArtworkPrice(artwork: Pick<Artwork, "prices" | "price">, currency: string): number | undefined {
+  const value = artwork.prices?.[currency];
+  if (typeof value === "number") return value;
+  if (!artwork.prices && currency === "PLN" && typeof artwork.price === "number") return artwork.price;
+  return undefined;
 }
 
 export function parseArtworkDimensions(size?: string): { width: number; height: number; area: number } {

@@ -5,18 +5,24 @@ import { getSeoLanguage } from "@/lib/seo";
 import biographies from "@/i18n/biography.json";
 import aboutFacts from "@/i18n/about-facts.json";
 
-export const generateMetadata = () => getLocalizedMetadata("about", {
-  path: "/o-artyscie",
-  image: "/media/zbigniew_cortez_zajac.webp",
-});
+type LocalePageProps = { params: Promise<{ locale: string }> };
+
+export const generateMetadata = async ({ params }: LocalePageProps) => {
+  const { locale } = await params;
+  return getLocalizedMetadata(locale, "about", {
+    path: "/o-artyscie",
+    image: "/media/zbigniew_cortez_zajac.webp",
+  });
+};
 
 type AboutFacts = {
   title: string;
   items: string[];
 };
 
-export default async function AboutPage() {
-  const { messages: m, language } = await getRequestPreferences();
+export default async function AboutPage({ params }: LocalePageProps) {
+  const { locale } = await params;
+  const { messages: m, language } = await getRequestPreferences(locale);
   const seo = getSeoLanguage(language.code);
   const paragraphs = (biographies as Record<string, string[]>)[language.code] ?? biographies.pl;
   const facts = (aboutFacts as Record<string, AboutFacts>)[language.code] ?? aboutFacts.pl;

@@ -8,9 +8,18 @@ Oferta `/shop-online/?artist=...` zwraca pierwszych 30 produktów, a kolejne por
 
 Archiwum autora znajduje się pod `/artist-archive-paintings/?artist_id=271&artist_name=Zbigniew_Cortez_Zaj%C4%85c`. W sprawdzonym HTML wszystkie karty były obecne w jednej odpowiedzi i miały jawny znacznik `SOLD`; nie znaleziono paginacji. Próba pobrała 90 dzieł w ofercie i 110 w archiwum, bez wspólnych ID lub URL. Karty archiwalne nie zawierają tytułów, dlatego nie dopasowuje się ich automatycznie na podstawie zgadywanej nazwy z adresu — niepowiązane karty trafiają do ręcznej weryfikacji.
 
-Synchronizacja pobiera oba źródła przed zapisem. Rozpoznane dzieła z archiwum otrzymują `sold`; powiązane dzieła nieobecne w obu źródłach — `reserved`. Sprzeczne ID lub URL są wyłączane ze zmian i kierowane do weryfikacji. Zmiana struktury strony, niepełna odpowiedź, błąd lub spadek liczby kart o ponad 20% względem poprzedniego przebiegu przerywa synchronizację bez aktualizacji. Brak jawnej liczby wszystkich pozycji w archiwum oznacza jednak, że nie da się w pełni wykryć każdego obcięcia poprawnie wyglądającej odpowiedzi; przed włączeniem automatu należy zweryfikować działanie w środowisku testowym. Status `partial` oznacza przypadki wymagające ręcznej weryfikacji, a `success` — brak takich przypadków.
+Synchronizacja pobiera oba źródła przed zapisem. Gdy produkt w AHG36 zmienia status z `available` na `sold`, dzieło w naszym serwisie zmienia się na `reserved`; dzieła już oznaczone jako `sold` pozostają `sold`. Rozpoznane dzieła z archiwum są zapisywane w stanie AHG36 jako `sold`, a powiązane dzieła nieobecne w obu źródłach otrzymują w serwisie `reserved`. Sprzeczne ID lub URL są wyłączane ze zmian i kierowane do weryfikacji. Zmiana struktury strony, niepełna odpowiedź, błąd lub spadek liczby kart o ponad 20% względem poprzedniego przebiegu przerywa synchronizację bez aktualizacji. Brak jawnej liczby wszystkich pozycji w archiwum oznacza jednak, że nie da się w pełni wykryć każdego obcięcia poprawnie wyglądającej odpowiedzi; przed włączeniem automatu należy zweryfikować działanie w środowisku testowym. Status `partial` oznacza przypadki wymagające ręcznej weryfikacji, a `success` — brak takich przypadków.
 
-Dopasowanie preferuje ID i URL; w razie braku powiązania wymaga unikalnego tytułu, wymiarów i autora. Niejednoznaczności trafiają do panelu, gdzie administrator może je powiązać ręcznie. Lokalna cena dzieła nie jest nadpisywana ceną AHG36. Odczyt statusów, cen i ilości zapisuje się w osobnym stanie oraz historii; brak danych o cenie lub ilości nie usuwa poprzednich wartości. Zmiany obserwowanych produktów są atomowe w pojedynczej transakcji bazy. Błędy pobierania nie zmieniają dzieł. Czas i liczba porcji są ograniczone; awaria lub niekompletna odpowiedź przerywa przebieg.
+Dopasowanie preferuje ID i URL; w razie braku powiązania wymaga unikalnego tytułu, wymiarów i autora. Niejednoznaczności trafiają do panelu, gdzie administrator może je powiązać ręcznie. Cen i różnic cen między AHG36 a serwisem nie sprawdza się ani nie pokazuje w raporcie; lokalna cena dzieła nie jest nadpisywana ceną AHG36. Odczyt statusów, cen i ilości zapisuje się w osobnym stanie oraz historii; brak danych o cenie lub ilości nie usuwa poprzednich wartości. Zmiany obserwowanych produktów są atomowe w pojedynczej transakcji bazy. Błędy pobierania nie zmieniają dzieł. Czas i liczba porcji są ograniczone; awaria lub niekompletna odpowiedź przerywa przebieg.
+
+## Raport
+
+Domyślny widok raportu w panelu pokazuje tylko:
+
+- zmianę statusu w AHG36 z `available` na `sold`, która w serwisie ustawia dzieło na `reserved`,
+- nowe dostępne produkty AHG36, które nie mają powiązania z dziełem w serwisie.
+
+Pozostałe zmiany, braki i pozycje do sprawdzenia są dostępne po zmianie filtra. Różnice cen między AHG36 a serwisem nie są sprawdzane ani pokazywane w raporcie.
 
 ## Ignorowanie produktów bez bezpiecznego dopasowania
 

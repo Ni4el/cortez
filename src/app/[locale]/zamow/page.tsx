@@ -33,11 +33,17 @@ const sectionImages = [
   { src: `/media/order/dostawa.webp?v=${orderImageVersion}`, width: 1000, height: 1260 },
 ] as const;
 
-export const generateMetadata = () => getLocalizedMetadata("order", { path: "/zamow" });
+type LocalePageProps = { params: Promise<{ locale: string }> };
 
-export default async function OrderPage() {
+export const generateMetadata = async ({ params }: LocalePageProps) => {
+  const { locale } = await params;
+  return getLocalizedMetadata(locale, "order", { path: "/zamow" });
+};
+
+export default async function OrderPage({ params }: LocalePageProps) {
+  const { locale } = await params;
   if (!sectionVisibility.order) notFound();
-  const { messages: m, language } = await getRequestPreferences();
+  const { messages: m, language } = await getRequestPreferences(locale);
   const content = (orderContent as Record<string, OrderContent>)[language.code] ?? orderContent.pl;
 
   return (

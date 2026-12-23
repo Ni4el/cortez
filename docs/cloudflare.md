@@ -83,15 +83,15 @@ Workers Response Store przechowuje:
 - wyniki `unstable_cache` i funkcji `"use cache"`,
 - dane ISR.
 
-Cloudflare automatycznie obsługuje SWR. Strony spersonalizowane przez cookies (język, waluta, sesja administratora) nie mogą bezpiecznie dzielić wspólnego cache HTML między użytkownikami. Dlatego cache danych jest kluczowy dla tych stron:
+Publiczne strony (`/[locale]/...`) są renderowane jako statyczne/ISR (`dynamic = "force-static"`, `revalidate = 3600`) i cache’owane przez Workers Response Store per URL i język. Nie czytają cookies ani nagłówków żądania:
 
-- ustawienia walut i językowe mapowania walut: 3600 s,
-- publikowane dzieła i aktualna dostępność: 60 s,
-- wystawy: 300 s.
+- język wynika z segmentu `[locale]` w adresie,
+- wybrana waluta jest nakładana po stronie klienta (ceny w PLN, EUR, GBP i USD są pobierane razem z dziełami), więc zmiana waluty nie unieważnia cache’u dokumentu HTML,
+- `unstable_cache` dla dzieł, katalogów i wystaw jest kluczowany tylko językiem (3600 s), a ustawienia walut 3600 s.
 
-Klucze cache zawierają język i walutę, więc polskie i angielskie treści oraz ceny w różnych walutach nie mieszają się ze sobą. Panel `/admin` pozostaje dynamiczny.
+Panel `/admin` pozostaje dynamiczny. Cache danych i HTML unieważniają tagi (`artworks`, `catalog`, `catalogs`, `exhibitions`) po zapisie w panelu oraz czasowe `revalidate`.
 
-Pliki statyczne z `/_next/static/` oraz katalog `/media/` są cache’owane przez Cloudflare bez wywoływania Workera. Obrazy lokalne przetwarzane przez `next/image` przechodzą przez `/_next/image` i Cloudflare Images. Miniatury dzieł z Supabase na stronie `/katalogi` są serwowane przez trasę `/api/storage-image`, która pobiera zdjęcie z Supabase, skaluje je i konwertuje do AVIF/WebP przez binding Cloudflare Images (`IMAGES`) oraz wysyła z długim nagłówkiem `Cache-Control` (Supabase Storage sam ustawia `private, no-cache`). Pozostałe widoki Supabase (np. powiększenia) są serwowane jako oryginalne publiczne pliki (`unoptimized`), ponieważ Storage Image Transformations wymaga planu Pro. Logo jest wcześniej zmniejszone do 256 px i serwowane jako gotowy WebP.
+Pliki statyczne z `/_next/static/` oraz katalog `/media/` są cache’owane przez Cloudflare bez wywoływania Workera. Obrazy lokalne przetwarzane przez `next/image` przechodzą przez `/_next/image` i Cloudflare Images. Wszystkie zdjęcia z Supabase (karty dzieł, katalogi, galeria, widoki sal, wystawy, powiększenia) korzystają z komponentu `StorageThumbnail` i trasy `/api/storage-image`, która pobiera zdjęcie z Supabase, skaluje je i konwertuje do AVIF/WebP przez binding Cloudflare Images (`IMAGES`) dla wariantów 320/480/960/1600 px oraz wysyła `Cache-Control: public, max-age=31536000, immutable` (Supabase Storage sam ustawia `private, no-cache`). W zwykłym `npm run dev` trasa działa w fallbacku bez skalowania. Logo jest wcześniej zmniejszone do 256 px i serwowane jako gotowy WebP.
 
 ## Limity darmowego planu
 

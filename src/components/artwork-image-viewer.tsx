@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { StorageThumbnail, thumbnailUrl } from "@/components/storage-thumbnail";
 import type { MediaAsset } from "@/lib/catalog";
 import { useLocale } from "@/components/locale-provider";
 import { track } from "@/lib/analytics";
@@ -92,7 +92,13 @@ export function ArtworkImageViewer({ images, artworkSlug }: { images: MediaAsset
   return (
     <div className="artwork-viewer">
       <button className="artwork-image-trigger" type="button" onClick={() => { track("artwork_zoom", artworkSlug ? { artwork_slug: artworkSlug } : {}); setLoupe(null); setIsOpen(true); }} aria-label={t("zoomArtwork")}>
-        <Image src={image.src} alt={image.alt} width={image.width} height={image.height} priority unoptimized />
+        <StorageThumbnail
+          src={image.src}
+          alt={image.alt}
+          sizes="(max-width: 1100px) 100vw, 60vw"
+          loading="eager"
+          fetchPriority="high"
+        />
         <span className="zoom-hint" aria-hidden="true">
           <svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 5 5" /></svg>
           <span>{t("zoom")}</span>
@@ -112,18 +118,17 @@ export function ArtworkImageViewer({ images, artworkSlug }: { images: MediaAsset
             <span className="image-modal-counter" aria-live="polite">{activeIndex + 1} / {images.length}</span>
             <button className="image-modal-nav image-modal-next" type="button" data-analytics="artwork_zoom_next" onClick={(event) => { event.stopPropagation(); showNext(); }} aria-label={t("nextImage")}>›</button>
           </> : null}
-          <Image
+          <StorageThumbnail
             className={`image-modal-content${loupe ? " is-loupe-active" : ""}`}
+            layout="intrinsic"
             src={image.src}
             alt={image.alt}
-            width={image.width}
-            height={image.height}
             sizes="96vw"
+            loading="eager"
             onClick={(event) => event.stopPropagation()}
             onPointerEnter={updateLoupe}
             onPointerMove={updateLoupe}
             onPointerLeave={() => setLoupe(null)}
-            unoptimized
           />
           {loupe ? (
             <div
@@ -134,7 +139,7 @@ export function ArtworkImageViewer({ images, artworkSlug }: { images: MediaAsset
                 top: loupe.y,
                 width: loupe.size,
                 height: loupe.size,
-                backgroundImage: `url("${image.src}")`,
+                backgroundImage: `url("${thumbnailUrl(image.src, 1600)}")`,
                 backgroundSize: `${loupe.backgroundWidth}px ${loupe.backgroundHeight}px`,
                 backgroundPosition: `-${loupe.backgroundX}px -${loupe.backgroundY}px`,
               }}

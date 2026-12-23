@@ -27,7 +27,8 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
     if (analyticsConsent !== "granted") return;
     let referrerHost = "";
     try {
-      referrerHost = document.referrer ? new URL(document.referrer).hostname : "";
+      const host = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : "";
+      if (host && host !== window.location.hostname.toLowerCase()) referrerHost = host;
     } catch {}
     setAnalyticsContext({
       path: pathname,

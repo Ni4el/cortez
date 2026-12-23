@@ -85,11 +85,11 @@ Deno.serve(async (request) => {
     if (result.error) throw new Error(`Supabase: ${result.error.message}`);
     const settingsUpdate = await client.from("ahg36_sync_settings").update({ last_sync_at: new Date().toISOString() }).eq("id", true);
     if (settingsUpdate.error) console.error("AHG36 last sync update failed:", settingsUpdate.error.message);
-    const completed = await client.from("ahg36_sync_runs").select("status,updated_count,price_changes,quantity_changes").eq("id", runId).single();
+    const completed = await client.from("ahg36_sync_runs").select("status,updated_count,quantity_changes").eq("id", runId).single();
     if (completed.error) console.error("AHG36 report read failed:", completed.error.message);
-    else if (completed.data && (completed.data.updated_count + completed.data.price_changes + completed.data.quantity_changes > 0 || Deno.env.get("AHG36_REPORT_SUMMARY") === "true")) {
+    else if (completed.data && (completed.data.updated_count + completed.data.quantity_changes > 0 || Deno.env.get("AHG36_REPORT_SUMMARY") === "true")) {
       try {
-        await notify("Raport synchronizacji AHG36", `Uruchomienie ${runId} (${completed.data.status}).\nZnaleziono: ${report.found_count}; dopasowano: ${matchedCount}; zmiany statusu: ${completed.data.updated_count}; ceny: ${completed.data.price_changes}; ilości: ${completed.data.quantity_changes}; brakujące: ${matched.missing.length}; do weryfikacji: ${matched.review.length}; ignorowane: ${ignoredCount}.\nSzczegóły są dostępne w panelu administracyjnym.`);
+        await notify("Raport synchronizacji AHG36", `Uruchomienie ${runId} (${completed.data.status}).\nZnaleziono: ${report.found_count}; dopasowano: ${matchedCount}; zmiany statusu: ${completed.data.updated_count}; ilości: ${completed.data.quantity_changes}; brakujące: ${matched.missing.length}; do weryfikacji: ${matched.review.length}; ignorowane: ${ignoredCount}.\nSzczegóły są dostępne w panelu administracyjnym.`);
       } catch (emailError) { console.error("AHG36 report email failed:", emailError); }
     }
     return reply(200, { id: runId, status: completed.data?.status ?? "unknown", ...report });

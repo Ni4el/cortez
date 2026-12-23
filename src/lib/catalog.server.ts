@@ -1,6 +1,5 @@
 import { unstable_cache } from "next/cache";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
-import { getRequestPreferences } from "@/lib/i18n.server";
 import { getSeoLanguage } from "@/lib/seo";
 import type { Artwork, Exhibition, MediaAsset, Room, RoomHotspot } from "@/lib/catalog";
 import { parseHotspotPoints } from "@/lib/room-hotspots";
@@ -9,7 +8,7 @@ function throwIfError(error: { message: string } | null, action: string): void {
   if (error) throw new Error(`Supabase: ${action}: ${error.message}`);
 }
 
-export async function loadPublicArtworks(languageCode: string, currencyCode: string): Promise<Artwork[]> {
+export async function loadPublicArtworks(languageCode: string): Promise<Artwork[]> {
   const supabase = createPublicSupabaseClient();
   const seo = getSeoLanguage(languageCode);
   const { data: records, error } = await supabase
@@ -26,7 +25,7 @@ export async function loadPublicArtworks(languageCode: string, currencyCode: str
   const [mediaResult, translationsResult, pricesResult, artworkTagsResult] = await Promise.all([
     supabase.from("media_assets").select("*").in("artwork_id", artworkIds).eq("is_public", true),
     supabase.from("artwork_translations").select("*").in("artwork_id", artworkIds).eq("language_code", languageCode),
-    supabase.from("artwork_prices").select("*").in("artwork_id", artworkIds).eq("currency_code", currencyCode),
+    supabase.from("artwork_prices").select("artwork_id,currency_code,amount").in("artwork_id", artworkIds),
     supabase.from("artwork_tags").select("artwork_id, tag_id, is_visible").in("artwork_id", artworkIds),
   ]);
   throwIfError(mediaResult.error, "nie udało się pobrać zdjęć dzieł");
@@ -65,6 +64,10 @@ export async function loadPublicArtworks(languageCode: string, currencyCode: str
     const thumbnailAsset = artworkMedia.find((asset) => asset.role === "thumbnail")
       ?? artworkMedia.find((asset) => asset.id === record.image_id)
       ?? wallViewAsset;
+    const prices: Record<string, number> = {};
+    for (const price of pricesResult.data ?? []) {
+      if (price.artwork_id === record.id) prices[price.currency_code] = price.amount;
+    }
     const artwork: Artwork = {
       id: record.id,
       slug: record.slug,
@@ -81,8 +84,10 @@ export async function loadPublicArtworks(languageCode: string, currencyCode: str
       isPublished: record.publication_status === "published",
       isMain: record.is_main,
       saleMode: record.sale_mode,
-      price: pricesResult.data?.find((item) => item.artwork_id === record.id)?.amount,
+      price: prices.PLN,
+      prices,
       createdAt: record.created_at,
+      updatedAt: record.updated_at ?? record.created_at,
       order: record.order ?? 0,
       tags: (artworkTagsResult.data ?? [])
         .filter((link) => link.artwork_id === record.id)
@@ -101,18 +106,17 @@ export async function loadPublicArtworks(languageCode: string, currencyCode: str
 }
 
 const getCachedPublicArtworks = unstable_cache(
-  (languageCode: string, currencyCode: string) => loadPublicArtworks(languageCode, currencyCode),
-  ["public-artworks-v1"],
-  { revalidate: 60, tags: ["artworks", "catalog"] },
+  (languageCode: string) => loadPublicArtworks(languageCode),
+  ["public-artworks-v2"],
+  { revalidate: 3600, tags: ["artworks", "catalog"] },
 );
 
-export async function getPublicArtworks(): Promise<Artwork[]> {
-  const { language, currency } = await getRequestPreferences();
-  return getCachedPublicArtworks(language.code, currency);
+export async function getPublicArtworks(languageCode: string): Promise<Artwork[]> {
+  return getCachedPublicArtworks(languageCode);
 }
 
-export async function getPublicArtwork(slug: string): Promise<Artwork | undefined> {
-  return (await getPublicArtworks()).find((artwork) => artwork.slug === slug);
+export async function getPublicArtwork(slug: string, languageCode: string): Promise<Artwork | undefined> {
+  return (await getPublicArtworks(languageCode)).find((artwork) => artwork.slug === slug);
 }
 
 export type PublicCatalogTag = {
@@ -186,15 +190,15 @@ export async function loadPublicCatalogTags(languageCode: string): Promise<Publi
 const getCachedPublicCatalogTags = unstable_cache(
   (languageCode: string) => loadPublicCatalogTags(languageCode),
   ["public-catalog-tags-v1"],
-  { revalidate: 60, tags: ["artworks", "catalog", "catalogs"] },
+  { revalidate: 3600, tags: ["artworks", "catalog", "catalogs"] },
 );
 
 export async function getPublicCatalogTags(languageCode: string): Promise<PublicCatalogTag[]> {
-  // Cached briefly; admin changes invalidate the "catalog" tag immediately.
+  // Cached for an hour; admin changes invalidate the "catalog" tag immediately.
   return getCachedPublicCatalogTags(languageCode);
 }
 
-async function loadPublicRooms(): Promise<Room[]> {
+async function loadPublicRooms(languageCode: string): Promise<Room[]> {
   const supabase = createPublicSupabaseClient();
   const { data: records, error } = await supabase
     .from("rooms")
@@ -209,7 +213,7 @@ async function loadPublicRooms(): Promise<Room[]> {
   const [mediaResult, hotspotsResult, artworks] = await Promise.all([
     supabase.from("media_assets").select("*").in("room_id", roomIds).eq("role", "room_image").eq("is_public", true),
     supabase.from("room_hotspots").select("*").in("room_id", roomIds),
-    getPublicArtworks(),
+    getPublicArtworks(languageCode),
   ]);
   throwIfError(mediaResult.error, "nie udało się pobrać zdjęć pomieszczeń");
   throwIfError(hotspotsResult.error, "nie udało się pobrać punktów nawigacyjnych galerii");
@@ -283,16 +287,16 @@ async function loadPublicRooms(): Promise<Room[]> {
   });
 }
 
-export async function getPublicRooms(): Promise<Room[]> {
-  return (await loadPublicRooms()).filter((room) => room.isPrimary);
+export async function getPublicRooms(languageCode: string): Promise<Room[]> {
+  return (await loadPublicRooms(languageCode)).filter((room) => room.isPrimary);
 }
 
-export async function getPublicRoom(slug: string): Promise<Room | undefined> {
-  return (await loadPublicRooms()).find((room) => room.slug === slug);
+export async function getPublicRoom(slug: string, languageCode: string): Promise<Room | undefined> {
+  return (await loadPublicRooms(languageCode)).find((room) => room.slug === slug);
 }
 
-export async function getFramedGalleryArtworks(artworks?: Artwork[]): Promise<Artwork[]> {
-  const all = artworks ?? await getPublicArtworks();
+export async function getFramedGalleryArtworks(artworks: Artwork[]): Promise<Artwork[]> {
+  const all = artworks;
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase
     .from("framed_gallery_artworks")
@@ -306,8 +310,8 @@ export async function getFramedGalleryArtworks(artworks?: Artwork[]): Promise<Ar
     .filter((artwork): artwork is Artwork => Boolean(artwork && artwork.isPublished && artwork.title && artwork.thumbnail));
 }
 
-export async function getLandingFeaturedArtworks(artworks?: Artwork[]): Promise<Artwork[]> {
-  const all = artworks ?? await getPublicArtworks();
+export async function getLandingFeaturedArtworks(artworks: Artwork[]): Promise<Artwork[]> {
+  const all = artworks;
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase
     .from("landing_featured_artworks")
@@ -370,14 +374,13 @@ async function loadPublicExhibitions(languageCode: string): Promise<Exhibition[]
 const getCachedPublicExhibitions = unstable_cache(
   (languageCode: string) => loadPublicExhibitions(languageCode),
   ["public-exhibitions-v1"],
-  { revalidate: 300, tags: ["exhibitions", "catalog"] },
+  { revalidate: 3600, tags: ["exhibitions", "catalog"] },
 );
 
-export async function getPublicExhibitions(): Promise<Exhibition[]> {
-  const { language } = await getRequestPreferences();
-  return getCachedPublicExhibitions(language.code);
+export async function getPublicExhibitions(languageCode: string): Promise<Exhibition[]> {
+  return getCachedPublicExhibitions(languageCode);
 }
 
-export async function getPublicExhibition(slug: string): Promise<Exhibition | undefined> {
-  return (await getPublicExhibitions()).find((exhibition) => exhibition.slug === slug);
+export async function getPublicExhibition(slug: string, languageCode: string): Promise<Exhibition | undefined> {
+  return (await getPublicExhibitions(languageCode)).find((exhibition) => exhibition.slug === slug);
 }

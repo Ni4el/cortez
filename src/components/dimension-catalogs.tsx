@@ -7,10 +7,11 @@ import { ArrowLeft, Frame, LayoutGrid } from "lucide-react";
 import { LandingBackButton } from "@/components/landing-back-button";
 import { useLocale } from "@/components/locale-provider";
 import { StorageThumbnail } from "@/components/storage-thumbnail";
-import { formatPrice, type Artwork } from "@/lib/catalog";
+import { formatPrice, getArtworkPrice, type Artwork } from "@/lib/catalog";
 import { markCatalogEntry, track } from "@/lib/analytics";
 import { localizedPath } from "@/lib/locale-routing";
 import {
+  findCatalogBySlug,
   packDimensionLayout,
   type DimensionArtwork,
   type DimensionCatalog,
@@ -19,21 +20,30 @@ import {
 
 type DimensionCatalogsProps = {
   catalogs: DimensionCatalog[];
-  activeSlug: string | null;
-  initialView: DimensionCatalogView;
+  activeSlug?: string | null;
 };
 
 const fallbackContainerWidth = 1180;
 
-export function DimensionCatalogs({ catalogs, activeSlug, initialView }: DimensionCatalogsProps) {
+export function DimensionCatalogs({ catalogs, activeSlug = null }: DimensionCatalogsProps) {
   const router = useRouter();
   const { t, language, currency, currencies } = useLocale();
   const [openingSlug, setOpeningSlug] = useState<string | null>(null);
-  const [view, setView] = useState<DimensionCatalogView>(initialView);
+  const [view, setView] = useState<DimensionCatalogView>("compact");
   const navigationTimer = useRef<number | null>(null);
-  const activeCatalog = catalogs.find((catalog) => catalog.slug === activeSlug) ?? null;
+  const activeCatalog = findCatalogBySlug(catalogs, activeSlug);
   const activeCatalogSlug = activeCatalog?.slug ?? null;
   const currencyFormat = currencies.find((item) => item.code === currency);
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      setView(params.get("widok") === "wall" ? "wall" : "compact");
+    };
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   useEffect(() => {
     if (!activeCatalogSlug) return;
@@ -45,8 +55,9 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
     if (artwork.availability === "sold" || artwork.availability === "gifted") {
       return { text: t(artwork.availability), isStatus: true };
     }
-    if (typeof artwork.price === "number" && currencyFormat) {
-      return { text: formatPrice(artwork.price, currency, currencyFormat), isStatus: false };
+    const price = getArtworkPrice(artwork, currency);
+    if (typeof price === "number" && currencyFormat) {
+      return { text: formatPrice(price, currency, currencyFormat), isStatus: false };
     }
     if (artwork.availability !== "available") {
       return { text: t(artwork.availability), isStatus: true };
@@ -118,12 +129,6 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
     navigationTimer.current = window.setTimeout(() => router.push(href), 380);
   }
 
-  useEffect(() => {
-    // The server URL is the source of truth after a soft navigation, e.g. browser back.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setView(initialView);
-  }, [initialView]);
-
   function changeView(nextView: DimensionCatalogView) {
     setView(nextView);
     const url = new URL(window.location.href);
@@ -133,12 +138,10 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
   }
 
   if (!activeCatalog) {
-    return <CatalogPicker catalogs={catalogs} view={view} />;
+    return <CatalogPicker catalogs={catalogs} />;
   }
 
-  const backParams = new URLSearchParams();
-  if (view === "wall") backParams.set("widok", "wall");
-  const backHref = localizedPath(backParams.size ? `/katalogi?${backParams.toString()}` : "/katalogi", language.code);
+  const backHref = localizedPath("/katalogi", language.code);
 
   function backToCatalogList(event: React.MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -206,13 +209,10 @@ export function DimensionCatalogs({ catalogs, activeSlug, initialView }: Dimensi
 
 function CatalogPicker({
   catalogs,
-  view,
 }: {
   catalogs: DimensionCatalog[];
-  view: DimensionCatalogView;
 }) {
   const { t, language } = useLocale();
-  const viewSuffix = view === "wall" ? "&widok=wall" : "";
 
   return (
     <>
@@ -229,7 +229,7 @@ function CatalogPicker({
         {catalogs.map((catalog) => (
           <Link
             key={catalog.slug}
-            href={localizedPath(`/katalogi?katalog=${catalog.slug}${viewSuffix}`, language.code)}
+            href={localizedPath(`/katalogi/${catalog.slug}`, language.code)}
             className="dziela-v2-catalog-card"
             onClick={() => {
               try {

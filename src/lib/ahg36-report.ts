@@ -7,11 +7,17 @@ export type ReportReview = { reason: string; product: { id: string; title: strin
 export type ReportRow = {
   id: string; artwork: ReportArtwork | null; source: ReportSource | null; state: ReportState | null;
   price: number | null; changes: ReportChange[]; review: ReportReview | null;
-  reasons: string[]; changed: boolean; missing: boolean; priceDiff: boolean; needsReview: boolean;
+  reasons: string[]; changed: boolean; missing: boolean; priceDiff: false; needsReview: boolean;
+  soldStatusChange: boolean; newAvailable: boolean;
 };
 
-function knownPrice(value: unknown): boolean {
-  return !!value && typeof value === "object" && "amount" in value && (value as { amount: unknown }).amount != null;
+function normalizedUrl(value: string | null | undefined) {
+  return value?.replace(/\/?$/, "/") ?? null;
+}
+
+function isLinkedReview(review: ReportReview, sources: ReportSource[]) {
+  const url = normalizedUrl(review.product.url);
+  return sources.some((source) => source.external_product_id === review.product.id || (url !== null && normalizedUrl(source.external_url) === url));
 }
 
 export function buildAhg36Rows(artworks: ReportArtwork[], prices: ReportPrice[], sources: ReportSource[], states: ReportState[], changes: ReportChange[], reviews: ReportReview[], reportMissing: { id: string }[], reportStartedAt?: string, ignoredProductIds: string[] = []): ReportRow[] {
@@ -21,10 +27,10 @@ export function buildAhg36Rows(artworks: ReportArtwork[], prices: ReportPrice[],
     const source = sources.find((item) => item.artwork_id === artwork.id) ?? null;
     const state = source ? states.find((item) => item.external_source_id === source.id) ?? null : null;
     const price = prices.find((item) => item.artwork_id === artwork.id && item.currency_code === "PLN")?.amount ?? null;
-    const rowChanges = changes.filter((item) => item.artwork_id === artwork.id);
-    const changed = rowChanges.some((item) => item.change_type !== "price" || knownPrice(item.old_value));
+    const rowChanges = changes.filter((item) => item.artwork_id === artwork.id && item.change_type !== "price");
+    const changed = rowChanges.length > 0;
     const missing = !source || !state || state.external_status === "missing" || missingIds.has(source.id);
-    const priceDiff = price !== null && state?.external_price != null && state.external_currency === "PLN" && price !== state.external_price;
+    const soldStatusChange = state?.external_status === "sold" && rowChanges.some((item) => item.change_type === "status" && item.old_value === "available" && (item.new_value === "reserved" || item.new_value === "sold"));
     const reasons: string[] = [];
     if (changed) reasons.push("Zmiana");
     if (!source) reasons.push("Brak powiązania");
@@ -32,33 +38,32 @@ export function buildAhg36Rows(artworks: ReportArtwork[], prices: ReportPrice[],
     else if (!state) reasons.push("Brak odczytu");
     else if (state.external_status === "missing") reasons.push("Brak w AHG36");
     else if (missingIds.has(source.id)) reasons.push("Brak w wybranym raporcie");
-    if (priceDiff) reasons.push("Różnica cen");
-    if (state?.external_status === "available" && state.external_price == null) reasons.push("Brak ceny AHG36");
-    if (price == null && state?.external_price != null) reasons.push("Brak ceny Cortez");
-    if (!changed && rowChanges.some((item) => item.change_type === "price" && !knownPrice(item.old_value))) reasons.push("Pierwszy odczyt ceny");
     return { id: artwork.id, artwork, source, state, price, changes: rowChanges, review: null, reasons,
-      changed, missing: missing || (state?.external_status === "available" && state.external_price == null) || (price == null && state?.external_price != null),
-      priceDiff, needsReview: false };
+      changed, missing, priceDiff: false, needsReview: false, soldStatusChange, newAvailable: false };
   });
   reviews.forEach((review, index) => {
     if (ignoredIds.has(review.product.id)) return;
     if (sources.some((source) => source.external_product_id === review.product.id && source.created_at && reportStartedAt && Date.parse(source.created_at) > Date.parse(reportStartedAt))) return;
+    const linked = isLinkedReview(review, sources);
+    const newAvailable = review.product.status === "available" && !linked;
     rows.push({ id: `review-${review.product.id}-${index}`, artwork: null, source: null, state: null, price: null, changes: [], review,
-      reasons: ["Do sprawdzenia"], changed: false, missing: true, priceDiff: false, needsReview: true });
+      reasons: [newAvailable ? "Nowy dostępny — brak linku" : "Do sprawdzenia"], changed: false, missing: true, priceDiff: false, needsReview: true,
+      soldStatusChange: false, newAvailable });
   });
-  const priority = (row: ReportRow) => row.changed ? 0 : row.source && row.state?.external_status === "missing" ? 1 : row.needsReview ? 2 : row.missing ? 3 : row.priceDiff ? 4 : 5;
+  const priority = (row: ReportRow) => row.changed ? 0 : row.source && row.state?.external_status === "missing" ? 1 : row.needsReview ? 2 : row.missing ? 3 : 4;
   return rows.sort((a, b) => priority(a) - priority(b) || (a.artwork?.title ?? a.review?.product.title ?? "").localeCompare(b.artwork?.title ?? b.review?.product.title ?? "", "pl", { sensitivity: "base", numeric: true }));
 }
 
-export function filterAhg36Rows(rows: ReportRow[], filter: string, query: string): ReportRow[] {
+export function filterAhg36Rows(rows: ReportRow[], filter = "default", query = ""): ReportRow[] {
   const search = query.trim().toLocaleLowerCase("pl");
   return rows.filter((row) => {
     const text = [row.artwork?.title, row.review?.product.title, row.source?.external_product_id, row.review?.product.id].filter(Boolean).join(" ").toLocaleLowerCase("pl");
     if (search && !text.includes(search)) return false;
-    if (filter === "attention") return row.changed || row.missing || row.priceDiff || row.needsReview;
+    if (filter === "default" || filter === "attention" || !filter) return row.soldStatusChange || row.newAvailable;
+    if (filter === "issues") return row.changed || row.missing || row.needsReview;
     if (filter === "changes") return row.changed;
     if (filter === "missing") return row.missing;
-    if (filter === "prices") return row.priceDiff;
+    if (filter === "prices") return false;
     if (filter === "review") return row.needsReview;
     return true;
   });

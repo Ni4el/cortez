@@ -46,6 +46,7 @@ export type SeoMetadataOptions = {
   noIndex?: boolean;
   variables?: Record<string, string>;
   keywords?: string[];
+  alternatePaths?: Record<string, string>;
 };
 
 export function getSeoLanguage(code: string): SeoLanguageContent {
@@ -68,10 +69,11 @@ export function buildSeoMetadata(languageCode: string, page: SeoPageKey, options
   const image = absoluteUrl(imageSource);
   const keywords = Array.from(new Set([...seo.keywords, ...(options.keywords ?? [])]));
   const canonical = path ? absoluteUrl(localizedPath(path, languageCode)) : undefined;
+  const alternatePath = (code: string) => options.alternatePaths?.[code] ?? path;
   const languageAlternates = path
     ? Object.fromEntries([
-        ...supportedLocales.map((code) => [code, absoluteUrl(localizedPath(path, code))]),
-        ["x-default", absoluteUrl(localizedPath(path, defaultLocale))],
+        ...supportedLocales.map((code) => [code, absoluteUrl(localizedPath(alternatePath(code) ?? path, code))]),
+        ["x-default", absoluteUrl(localizedPath(alternatePath(defaultLocale) ?? path, defaultLocale))],
       ])
     : undefined;
 

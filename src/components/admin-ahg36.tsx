@@ -22,11 +22,6 @@ const canIgnoreReview = (reason: string) => reason === "Brak bezpiecznego dopaso
 
 function changeText(change: Change) {
   if (change.change_type === "status") return `Status: ${status(typeof change.old_value === "string" ? change.old_value : null)} → ${status(typeof change.new_value === "string" ? change.new_value : null)}`;
-  if (change.change_type === "price") {
-    const oldPrice = change.old_value as { amount?: number | null; currency?: string | null } | null;
-    const newPrice = change.new_value as { amount?: number | null; currency?: string | null } | null;
-    return `Cena AHG36: ${oldPrice?.amount == null ? "pierwszy odczyt" : money(oldPrice.amount, oldPrice.currency ?? "PLN")} → ${money(newPrice?.amount, newPrice?.currency ?? "PLN")}`;
-  }
   return `Ilość AHG36: ${change.old_value ?? "brak danych"} → ${change.new_value ?? "brak danych"}`;
 }
 
@@ -41,7 +36,7 @@ export function AdminAhg36({ artworks, prices, onRefresh, onOpenArtwork }: { art
   const [runAt, setRunAt] = useState("06:00");
   const [intervalDays, setIntervalDays] = useState(1);
   const [selected, setSelected] = useState("");
-  const [filter, setFilter] = useState("attention");
+  const [filter, setFilter] = useState("default");
   const [query, setQuery] = useState("");
   const [choice, setChoice] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -163,7 +158,8 @@ export function AdminAhg36({ artworks, prices, onRefresh, onOpenArtwork }: { art
     <details className="admin-help"><summary>Legenda raportu</summary>
       <p><strong>partial</strong> — synchronizacja zakończona, ale niektóre pozycje wymagają sprawdzenia; <strong>success</strong> — bez pozycji do weryfikacji; <strong>failed</strong> — błąd.</p>
       <p>Zmiana dotyczy wybranego raportu. Kolumny Cortez i AHG36 pokazują obecny stan bazy i ostatni odczyt, nie historyczną migawkę. Brak powiązania nie oznacza, że obraz jest nieobecny w galerii.</p>
-      <p>AHG36 przechowuje ostatnią znaną cenę osobno; różnice nie zmieniają cen Corteza. Pierwszy odczyt ceny nie jest zmianą wcześniejszej ceny.</p>
+      <p>Domyślnie raport pokazuje tylko zmianę statusu AHG36 z dostępnego na sprzedany (dzieło w serwisie zmienia się na zarezerwowane) oraz nowe dostępne produkty AHG36 bez linku do dzieła.</p>
+      <p>Różnice cen między AHG36 a serwisem nie są sprawdzane ani pokazywane w raporcie.</p>
       <p>Ignorowanie dotyczy produktów bez bezpiecznego dopasowania. Ignorowane pozycje można przywrócić z listy pod raportem.</p>
     </details>
     {message && <p role="status">{message}</p>}
@@ -172,8 +168,8 @@ export function AdminAhg36({ artworks, prices, onRefresh, onOpenArtwork }: { art
         {runs.map((item) => <option key={item.id} value={item.id}>{new Date(item.started_at).toLocaleString("pl-PL")} — {item.status}</option>)}
       </select></label>
       <label className="admin-field">Pokaż<select value={filter} onChange={(event) => setFilter(event.target.value)}>
-        <option value="attention">Zmiany i braki</option><option value="changes">Zmiany w raporcie</option><option value="missing">Braki</option>
-        <option value="prices">Różnice cen</option><option value="review">Do sprawdzenia</option><option value="all">Wszystkie</option>
+        <option value="default">Domyślny: statusy i nowe bez linku</option><option value="issues">Zmiany i braki</option><option value="changes">Zmiany w raporcie</option><option value="missing">Braki</option>
+        <option value="review">Do sprawdzenia</option><option value="all">Wszystkie</option>
       </select></label>
       <label className="admin-field">Szukaj dzieła lub ID<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nazwa lub ID AHG36" /></label>
     </div>}
@@ -188,7 +184,7 @@ export function AdminAhg36({ artworks, prices, onRefresh, onOpenArtwork }: { art
             const review = row.review;
             const source = row.source;
             const reviewSource = review ? sources.find((item) => item.external_product_id === review.product.id) : undefined;
-            return <tr key={row.id} className={row.changed || row.needsReview || row.missing || row.priceDiff ? "ahg-report-attention" : ""}>
+            return <tr key={row.id} className={row.changed || row.needsReview || row.missing ? "ahg-report-attention" : ""}>
               <th scope="row">{row.artwork ? <button type="button" className="ahg-report-title" onClick={() => onOpenArtwork(row.artwork!.id)}>{row.artwork.title ?? row.artwork.id}</button> : review?.product.title}
                 {source?.external_product_id && <small>ID AHG36: {source.external_product_id}</small>}
                 {review && <small>ID AHG36: {review.product.id} · {review.product.size ?? "brak wymiarów"}</small>}

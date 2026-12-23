@@ -1,19 +1,21 @@
-import Image from "next/image";
 import type { Room } from "@/lib/catalog";
 import { localizedPath } from "@/lib/locale-routing";
 import { pointsToSvg } from "@/lib/room-hotspots";
+import { StorageThumbnail } from "@/components/storage-thumbnail";
 
 export function RoomHotspotMap({ room, locale }: { room: Room; locale: string }) {
   return (
     <div className="room-image-wrap">
-      <Image
+      <StorageThumbnail
         className="room-image"
+        layout="intrinsic"
+        loading="eager"
+        fetchPriority="high"
         src={room.image.src}
         alt={room.image.alt}
         width={room.image.width}
         height={room.image.height}
-        priority
-        unoptimized
+        sizes="(max-width: 1100px) 100vw, 1200px"
       />
       {room.hotspots.length > 0 ? (
         <svg

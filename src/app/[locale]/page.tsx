@@ -6,6 +6,7 @@ import { ContactForm } from "@/components/contact-form";
 import { ContactSocialLinks } from "@/components/contact-social-links";
 import { JsonLd } from "@/components/json-ld";
 import { LandingArtworkReveal } from "@/components/landing-artwork-reveal";
+import { buildArtworkDescription } from "@/lib/artwork-description";
 import { buildArtworkStructuredData } from "@/lib/artwork-schema";
 import { getLandingFeaturedArtworks, getPublicArtworks } from "@/lib/catalog.server";
 import { sortArtworksBySizeDescending } from "@/lib/catalog";
@@ -18,17 +19,21 @@ import { orderConfig } from "@/lib/order-config";
 import { getSeoLanguage } from "@/lib/seo";
 import { absoluteUrl, siteUrl } from "@/lib/site-url";
 
-export const dynamic = "force-dynamic";
+type LocalePageProps = { params: Promise<{ locale: string }> };
 
-export const generateMetadata = () => getLocalizedMetadata("home", {
-  path: "/",
-  image: "/media/hero.webp",
-  absoluteTitle: true,
-});
+export const generateMetadata = async ({ params }: LocalePageProps) => {
+  const { locale } = await params;
+  return getLocalizedMetadata(locale, "home", {
+    path: "/",
+    image: "/media/hero.webp",
+    absoluteTitle: true,
+  });
+};
 
-export default async function HomePage() {
-  const artworks = await getPublicArtworks();
-  const { messages: m, language, currency } = await getRequestPreferences();
+export default async function HomePage({ params }: LocalePageProps) {
+  const { locale } = await params;
+  const artworks = await getPublicArtworks(locale);
+  const { messages: m, language, currency } = await getRequestPreferences(locale);
   const seo = getSeoLanguage(language.code);
   const heroImage = "/media/hero.webp";
   const curated = await getLandingFeaturedArtworks(artworks);
@@ -40,6 +45,7 @@ export default async function HomePage() {
       languageCode: language.code,
       currency,
       artMedium: artwork.method ? (m[artwork.method] ?? artwork.method) : undefined,
+      description: buildArtworkDescription(artwork, language.code, (key) => m[key] ?? key).plainText,
     }))
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
   const homeStructuredData = {

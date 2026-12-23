@@ -42,6 +42,18 @@ export function normalizeTagName(value: string) {
     .trim();
 }
 
+export function findCatalogBySlug(catalogs: DimensionCatalog[], requestedCatalog: string | null | undefined) {
+  if (!requestedCatalog) return null;
+  const requested = normalizeTagName(requestedCatalog);
+  return catalogs.find((catalog) => (
+    catalog.slug === requestedCatalog
+    || catalog.catalogId === requestedCatalog
+    || catalog.tagId === requestedCatalog
+    || normalizeTagName(catalog.title) === requested
+    || normalizeTagName(catalog.tagName) === requested
+  )) ?? null;
+}
+
 function displayTagName(value: string) {
   const trimmed = value.trim();
   if (!trimmed) return "";

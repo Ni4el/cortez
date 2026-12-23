@@ -12,6 +12,7 @@ insert into public.artworks values
  ('00000000-0000-0000-0000-000000000003','New','reserved',null);
 \ir ../../supabase/migrations/202611260007_ahg36_sync.sql
 \ir ../../supabase/migrations/202611280001_ahg36_ignore_and_automation.sql
+\ir ../../supabase/migrations/202612230002_ahg36_sold_status_mapping.sql
 if (select automation_enabled from public.ahg36_sync_settings where id = true) then
   raise exception 'Automation must be disabled by default';
 end if;
@@ -44,7 +45,8 @@ begin
   exception when unique_violation then null;
   end;
   perform public.ahg36_apply_observations(first_run, obs, '{"found_count":1,"missing_count":1}');
-  if (select availability from public.artworks where title='Test') <> 'sold'
+  if (select availability from public.artworks where title='Test') <> 'reserved'
+    or (select new_value from public.artwork_availability_history where artwork_id='00000000-0000-0000-0000-000000000001' and change_type='status') <> '"reserved"'::jsonb
     or (select availability from public.artworks where title='Missing') <> 'available'
     or (select count(*) from public.artwork_availability_history) <> 3 then
     raise exception 'Sold, missing or initial changes incorrect';

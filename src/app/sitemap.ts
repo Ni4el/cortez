@@ -14,13 +14,18 @@ type SitemapEntryOptions = {
   priority: number;
 };
 
-function localizedEntries(path: string, options: SitemapEntryOptions): MetadataRoute.Sitemap {
+function localizedEntries(pathOrPaths: string | Record<string, string>, options: SitemapEntryOptions): MetadataRoute.Sitemap {
+  const paths = typeof pathOrPaths === "string"
+    ? Object.fromEntries(supportedLocales.map((locale) => [locale, pathOrPaths]))
+    : pathOrPaths;
+  const defaultPath = paths[defaultLocale] ?? Object.values(paths)[0] ?? "/";
+  const pathFor = (locale: string) => paths[locale] ?? defaultPath;
   const languages = {
-    ...Object.fromEntries(supportedLocales.map((locale) => [locale, absoluteUrl(localizedPath(path, locale))])),
-    "x-default": absoluteUrl(localizedPath(path, defaultLocale)),
+    ...Object.fromEntries(supportedLocales.map((locale) => [locale, absoluteUrl(localizedPath(pathFor(locale), locale))])),
+    "x-default": absoluteUrl(localizedPath(defaultPath, defaultLocale)),
   };
   return supportedLocales.map((locale) => ({
-    url: absoluteUrl(localizedPath(path, locale)),
+    url: absoluteUrl(localizedPath(pathFor(locale), locale)),
     alternates: { languages },
     ...options,
   }));
@@ -48,11 +53,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const supabase = createPublicSupabaseClient();
-    const [artworks, catalogTags, roomsResult, exhibitionsResult] = await Promise.all([
-      loadPublicArtworks("pl", "PLN"),
-      loadPublicCatalogTags("pl"),
+    const [artworks, catalogTagEntries, roomsResult, exhibitionsResult] = await Promise.all([
+      loadPublicArtworks(defaultLocale),
+      Promise.all(supportedLocales.map(async (locale) => [locale, await loadPublicCatalogTags(locale)] as const)),
       sectionVisibility.gallery
-        ? supabase.from("rooms").select("slug,updated_at").eq("is_published", true).order("sort_order")
+        ? supabase.from("rooms").select("slug,updated_at").eq("is_published", true).eq("kind", "room").order("sort_order")
         : Promise.resolve({ data: [] as { slug: string; updated_at?: string | null }[], error: null }),
       sectionVisibility.exhibitions
         ? supabase.from("exhibitions").select("slug,updated_at").eq("is_published", true).order("sort_order")
@@ -60,16 +65,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]);
 
     for (const artwork of artworks) {
+      const lastModified = artwork.updatedAt ?? artwork.createdAt;
       entries.push(...localizedEntries(`/dziela/${artwork.slug}`, {
-        lastModified: artwork.createdAt ? new Date(artwork.createdAt) : undefined,
+        lastModified: lastModified ? new Date(lastModified) : undefined,
         changeFrequency: "monthly",
         priority: 0.8,
       }));
     }
 
-    const catalogs = buildDimensionCatalogs(artworks, catalogTags, "Katalog");
+    const catalogTagsByLocale = new Map(catalogTagEntries);
+    const defaultCatalogTags = catalogTagsByLocale.get(defaultLocale) ?? [];
+    const catalogs = buildDimensionCatalogs(artworks, defaultCatalogTags, "Katalog");
+    const catalogSlugsByLocale = new Map(
+      supportedLocales.map((locale) => [
+        locale,
+        new Map(
+          buildDimensionCatalogs([], catalogTagsByLocale.get(locale) ?? defaultCatalogTags, "Katalog")
+            .map((catalog) => [catalog.catalogId, catalog.slug]),
+        ),
+      ]),
+    );
     for (const catalog of catalogs) {
-      entries.push(...localizedEntries(`/katalogi?katalog=${encodeURIComponent(catalog.slug)}`, {
+      const catalogPaths = Object.fromEntries(
+        supportedLocales.map((locale) => [
+          locale,
+          `/katalogi/${encodeURIComponent(catalogSlugsByLocale.get(locale)?.get(catalog.catalogId) ?? catalog.slug)}`,
+        ]),
+      );
+      entries.push(...localizedEntries(catalogPaths, {
         changeFrequency: "weekly",
         priority: 0.7,
       }));

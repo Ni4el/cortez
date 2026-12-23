@@ -8,7 +8,7 @@ type ImagesBinding = {
   };
 };
 
-const widths = new Set([256, 384, 512, 750, 1080]);
+const widths = new Set([320, 480, 960, 1600]);
 const cacheControl = "public, max-age=31536000, immutable";
 
 async function getImagesBinding(): Promise<ImagesBinding | null> {

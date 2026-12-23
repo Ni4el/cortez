@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { MediaAsset } from "@/lib/catalog";
 import { useLocale } from "@/components/locale-provider";
+import { StorageThumbnail } from "@/components/storage-thumbnail";
 
 export function ExhibitionGallery({ images }: { images: MediaAsset[] }) {
   const { t } = useLocale();
@@ -34,7 +34,7 @@ export function ExhibitionGallery({ images }: { images: MediaAsset[] }) {
         onClick={() => setActive(index)}
         aria-label={`${t("zoomExhibitionImage")} ${index + 1}`}
       >
-        <Image src={image.src} alt={image.alt} width={image.width} height={image.height} unoptimized />
+        <StorageThumbnail src={image.src} alt={image.alt} sizes="7rem" />
       </button>)}
     </div>
     {current && active !== null ? <div className="image-modal" role="dialog" aria-modal="true" aria-label={t("exhibitionImages")} onClick={() => setActive(null)}>
@@ -44,7 +44,7 @@ export function ExhibitionGallery({ images }: { images: MediaAsset[] }) {
         <span className="image-modal-counter" aria-live="polite">{active + 1} / {images.length}</span>
         <button className="image-modal-nav image-modal-next" type="button" onClick={(event) => { event.stopPropagation(); setActive((index) => index === null ? index : (index + 1) % images.length); }} aria-label={t("nextImage")}>›</button>
       </> : null}
-      <Image className="image-modal-content" src={current.src} alt={current.alt} width={current.width} height={current.height} sizes="96vw" onClick={(event) => event.stopPropagation()} unoptimized />
+      <StorageThumbnail className="image-modal-content" layout="intrinsic" src={current.src} alt={current.alt} sizes="96vw" loading="eager" onClick={(event) => event.stopPropagation()} />
     </div> : null}
   </>;
 }

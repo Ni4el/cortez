@@ -5,24 +5,27 @@ import { ArtworkViewTracker } from "@/components/artwork-view-tracker";
 import { ArtworkImageViewer } from "@/components/artwork-image-viewer";
 import { ArtworkBackButton } from "@/components/artwork-back-button";
 import { JsonLd } from "@/components/json-ld";
+import { ArtworkPrice } from "@/components/artwork-price";
+import { buildArtworkDescription } from "@/lib/artwork-description";
 import { buildArtworkStructuredData } from "@/lib/artwork-schema";
-import { formatPrice } from "@/lib/catalog";
+import { buildBreadcrumbList } from "@/lib/breadcrumbs";
 import { getPublicArtwork } from "@/lib/catalog.server";
 import { getLocalizedMetadata, getRequestPreferences } from "@/lib/i18n.server";
 
-export const dynamic = "force-dynamic";
-
-type ArtworkPageProps = { params: Promise<{ slug: string }> };
+type ArtworkPageProps = { params: Promise<{ locale: string; slug: string }> };
 
 export async function generateMetadata({ params }: ArtworkPageProps): Promise<Metadata> {
-  const artwork = await getPublicArtwork((await params).slug);
-  const { messages: m } = await getRequestPreferences();
+  const { locale, slug } = await params;
+  const artwork = await getPublicArtwork(slug, locale);
+  const { messages: m } = await getRequestPreferences(locale);
   if (!artwork || !artwork.title) {
     return { title: m.artwork, robots: { index: false, follow: false } };
   }
-  return getLocalizedMetadata("artwork", {
+  const description = buildArtworkDescription(artwork, locale, (key) => m[key] ?? key);
+  return getLocalizedMetadata(locale, "artwork", {
     path: `/dziela/${artwork.slug}`,
     variables: { title: artwork.title },
+    description: description.metaDescription,
     image: artwork.thumbnail?.src ?? artwork.highResolutionView?.src ?? artwork.wallView?.src,
     type: "article",
     keywords: [artwork.title, ...artwork.tags.map((tag) => tag.name)],
@@ -30,19 +33,21 @@ export async function generateMetadata({ params }: ArtworkPageProps): Promise<Me
 }
 
 export default async function ArtworkPage({ params }: ArtworkPageProps) {
-  const artwork = await getPublicArtwork((await params).slug);
-  const { messages: m, language, currency, currencies } = await getRequestPreferences();
+  const { locale, slug } = await params;
+  const artwork = await getPublicArtwork(slug, locale);
+  const { messages: m, language, currency } = await getRequestPreferences(locale);
   if (!artwork || !artwork.title) notFound();
 
   const buyAvailable = artwork.availability === "available" && artwork.saleMode === "direct";
   const inquireAvailable = artwork.availability === "sold" || (artwork.availability === "available" && artwork.saleMode === "inquiry");
-  const currencyFormat = currencies.find((item) => item.code === currency);
   const displayImage = artwork.highResolutionView ?? artwork.thumbnail ?? artwork.wallView;
   const galleryImages = artwork.images.length ? artwork.images : displayImage ? [displayImage] : [];
+  const description = buildArtworkDescription(artwork, language.code, (key) => m[key] ?? key);
   const artworkSchema = buildArtworkStructuredData(artwork, {
     languageCode: language.code,
     currency,
     artMedium: artwork.method ? (m[artwork.method] ?? artwork.method) : undefined,
+    description: description.plainText,
   });
   const structuredData = artworkSchema
     ? {
@@ -51,6 +56,11 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
           artworkSchema.artwork,
           ...(artworkSchema.product ? [artworkSchema.product] : []),
           ...(artworkSchema.offer ? [artworkSchema.offer] : []),
+          buildBreadcrumbList([
+            { name: m.home, path: "/" },
+            { name: m.catalogsEyebrow, path: "/katalogi" },
+            { name: artwork.title, path: `/dziela/${artwork.slug}` },
+          ], language.code),
         ],
       }
     : null;
@@ -71,7 +81,7 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
         </div>
         <div className="artwork-details">
           <h1>{artwork.title}</h1>
-          {artwork.description ? <p>{artwork.description}</p> : null}
+          {description.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
           <p className={`status status-${artwork.availability}`}>{m[artwork.availability]}</p>
           <dl>
             {artwork.year ? <><dt>{m.year}</dt><dd>{artwork.year}</dd></> : null}
@@ -79,7 +89,7 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
             {artwork.size ? <><dt>{m.dimensions}</dt><dd>{artwork.size}</dd></> : null}
             {artwork.frame === true ? <><dt>{m.inFrame}</dt><dd>{m.framedYes}</dd></> : null}
           </dl>
-          {typeof artwork.price === "number" && currencyFormat ? <p className="artwork-price">{formatPrice(artwork.price, currency, currencyFormat)}</p> : null}
+          <ArtworkPrice artwork={artwork} />
           {buyAvailable ? (
             <ArtworkActions mode="buy" slug={artwork.slug} title={artwork.title} size={artwork.size} />
           ) : inquireAvailable ? (

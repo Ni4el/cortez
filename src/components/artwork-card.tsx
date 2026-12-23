@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { StorageThumbnail } from "@/components/storage-thumbnail";
 import { type Artwork } from "@/lib/catalog";
 import { useLocale } from "@/components/locale-provider";
 import { localizedPath } from "@/lib/locale-routing";
@@ -27,13 +27,10 @@ export function ArtworkCard({ artwork, hideDetails = false }: { artwork: Artwork
   return (
     <article className="artwork-card" id={`artwork-${artwork.slug}`}>
       <Link href={localizedPath(`/dziela/${artwork.slug}`, language.code)} className="artwork-card-image" data-analytics="artwork_open" onClick={handleCardClick}>
-        <Image
+        <StorageThumbnail
           src={artwork.thumbnail.src}
           alt={artwork.thumbnail.alt}
-          width={artwork.thumbnail.width}
-          height={artwork.thumbnail.height}
-          sizes="(max-width: 700px) 100vw, 33vw"
-          unoptimized
+          sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw"
         />
       </Link>
       {hideDetails ? null : <div className="artwork-card-copy">

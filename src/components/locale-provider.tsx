@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getLanguage, getMessages, languages, translate, type Currency, type Language } from "@/lib/i18n";
-import { getDefaultCurrency } from "@/lib/locale-values";
+import { getDefaultCurrency, getSelectedCurrency } from "@/lib/locale-values";
 import { localeFromPathname, localizedPath, stripLocalePrefix } from "@/lib/locale-routing";
 import { track } from "@/lib/analytics";
 
@@ -31,14 +31,30 @@ export function LocaleProvider({ children, language, currency, currencies, defau
     [pathname, language],
   );
   const messages = useMemo(() => getMessages(activeLanguage.code), [activeLanguage.code]);
-  // Keep the selected currency in sync immediately after a language switch,
-  // even though the root layout props are updated only after a server refresh.
   const [currencyOverride, setCurrencyOverride] = useState<{ base: string; value: string } | null>(null);
   const activeCurrency = currencyOverride && currencyOverride.base === currency ? currencyOverride.value : currency;
 
   useEffect(() => {
     document.documentElement.lang = activeLanguage.code;
   }, [activeLanguage.code]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const cookieValue = document.cookie
+          .split(";")
+          .map((part) => part.trim())
+          .find((part) => part.startsWith("currency="))
+          ?.slice("currency=".length);
+        const requested = cookieValue ? decodeURIComponent(cookieValue) : undefined;
+        const selected = getSelectedCurrency(requested, activeLanguage, currencies, defaults);
+        if (selected && selected !== activeCurrency) setCurrencyOverride({ base: currency, value: selected });
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // Restore only on mount; later currency changes are handled by selectCurrency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function setCookie(name: string, value: string) {
     document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -65,7 +81,6 @@ export function LocaleProvider({ children, language, currency, currencies, defau
     track("currency_change", { from_currency: activeCurrency, to_currency: code });
     setCookie("currency", code);
     setCurrencyOverride({ base: currency, value: code });
-    router.refresh();
   }
   return <LocaleContext.Provider value={{ language: activeLanguage, currency: activeCurrency, currencies, defaults, t: (key) => translate(messages, key), selectLanguage, selectCurrency }}>{children}</LocaleContext.Provider>;
 }

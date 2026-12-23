@@ -1,4 +1,5 @@
 import type { Artwork, MediaAsset } from "@/lib/catalog";
+import { getArtworkPrice } from "@/lib/catalog";
 import { localizedPath } from "@/lib/locale-routing";
 import { getSeoLanguage } from "@/lib/seo";
 import { absoluteUrl, siteUrl } from "@/lib/site-url";
@@ -21,15 +22,15 @@ const availabilityUrls: Record<Artwork["availability"], string> = {
 
 export function buildArtworkStructuredData(
   artwork: Artwork,
-  options: { languageCode: string; currency: string; artMedium?: string },
+  options: { languageCode: string; currency: string; artMedium?: string; description?: string },
 ): ArtworkStructuredData | null {
   const title = artwork.title?.trim();
   if (!title) return null;
 
-  const { languageCode, currency, artMedium } = options;
+  const { languageCode, currency, artMedium, description: providedDescription } = options;
   const seo = getSeoLanguage(languageCode);
   const pageUrl = absoluteUrl(localizedPath(`/dziela/${artwork.slug}`, languageCode));
-  const description = artwork.description?.trim() || seo.pages.artwork.description.replace("{title}", title);
+  const description = providedDescription?.trim() || artwork.description?.trim() || seo.pages.artwork.description.replace("{title}", title);
   const images = (artwork.images.length
     ? artwork.images
     : [artwork.highResolutionView, artwork.thumbnail, artwork.wallView].filter((image): image is MediaAsset => Boolean(image))
@@ -39,9 +40,10 @@ export function buildArtworkStructuredData(
   const productId = `${pageUrl}#product`;
   const offerId = `${pageUrl}#offer`;
   const medium = artMedium ?? artwork.method;
-  const hasOffer = typeof artwork.price === "number"
-    && Number.isFinite(artwork.price)
-    && artwork.price >= 0
+  const price = getArtworkPrice(artwork, currency);
+  const hasOffer = typeof price === "number"
+    && Number.isFinite(price)
+    && price >= 0
     && artwork.saleMode !== "none"
     && artwork.availability !== "not_for_sale"
     && artwork.availability !== "gifted";
@@ -64,7 +66,6 @@ export function buildArtworkStructuredData(
 
   if (!hasOffer) return { artwork: artworkNode };
 
-  const price = artwork.price as number;
   const additionalProperty: JsonLdNode[] = [];
   if (medium) additionalProperty.push({ "@type": "PropertyValue", name: "Technique", value: medium });
   if (artwork.size) additionalProperty.push({ "@type": "PropertyValue", name: "Dimensions", value: artwork.size });

@@ -4,14 +4,17 @@ import { getRequestPreferences } from "@/lib/i18n.server";
 import { getLegalDocument, getLegalUi } from "@/lib/legal";
 import { sectionVisibility } from "@/lib/site-sections";
 
-export async function generateMetadata() {
-  const { language } = await getRequestPreferences();
-  return { title: getLegalUi(language.code).termsTitle, robots: { index: false, follow: false } };
+type LegalPageProps = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: LegalPageProps) {
+  const { locale } = await params;
+  return { title: getLegalUi(locale).termsTitle, robots: { index: false, follow: false } };
 }
 
-export default async function TermsPage() {
+export default async function TermsPage({ params }: LegalPageProps) {
+  const { locale } = await params;
   if (!sectionVisibility.order) notFound();
-  const { language, messages } = await getRequestPreferences();
+  const { language, messages } = await getRequestPreferences(locale);
   const ui = getLegalUi(language.code);
 
   return (

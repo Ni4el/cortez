@@ -110,7 +110,10 @@ function getSessionKey(): string {
 
 function getReferrerHost(): string {
   try {
-    return document.referrer ? new URL(document.referrer).hostname : "";
+    if (!document.referrer) return "";
+    const host = new URL(document.referrer).hostname.toLowerCase();
+    if (!host || host === window.location.hostname.toLowerCase()) return "";
+    return host;
   } catch {
     return "";
   }
@@ -126,6 +129,7 @@ function getDeviceType(): "mobile" | "tablet" | "desktop" | "unknown" {
 export function routeForPath(pathname: string): string {
   const path = stripLocalePrefix(pathname);
   if (path.startsWith("/dziela/")) return "/dziela/[slug]";
+  if (path.startsWith("/katalogi/")) return "/katalogi/[slug]";
   if (path.startsWith("/galeria/")) return "/galeria/[roomId]";
   if (path.startsWith("/wystawy/")) return "/wystawy/[slug]";
   return path || "/";
@@ -156,7 +160,7 @@ export function setAnalyticsConsentState(state: "unknown" | "granted" | "denied"
     }
   } else if (typeof window !== "undefined") {
     const pathname = stripLocalePrefix(window.location.pathname);
-    if (pathname === "/katalogi" || pathname === "/dziela") markCatalogEntry();
+    if (pathname === "/katalogi" || pathname.startsWith("/katalogi/") || pathname === "/dziela") markCatalogEntry();
   }
 }
 

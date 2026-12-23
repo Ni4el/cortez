@@ -5,14 +5,17 @@ import { getLegalDocument, getLegalUi } from "@/lib/legal";
 import { hasSellerDetails } from "@/lib/order-config";
 import { sectionVisibility } from "@/lib/site-sections";
 
-export async function generateMetadata() {
-  const { language } = await getRequestPreferences();
-  return { title: getLegalUi(language.code).sellerTitle, robots: { index: false, follow: false } };
+type LegalPageProps = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: LegalPageProps) {
+  const { locale } = await params;
+  return { title: getLegalUi(locale).sellerTitle, robots: { index: false, follow: false } };
 }
 
-export default async function SellerPage() {
+export default async function SellerPage({ params }: LegalPageProps) {
+  const { locale } = await params;
   if (!sectionVisibility.order) notFound();
-  const { language, messages } = await getRequestPreferences();
+  const { language, messages } = await getRequestPreferences(locale);
   const ui = getLegalUi(language.code);
 
   return (
